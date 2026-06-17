@@ -20,6 +20,7 @@ This design enables bit-wise reproducible results while using low-precision matr
   - [Routine options](#routine-options)
   - [Precision options](#precision-options)
   - [Disable options](#disable-options)
+  - [BLAS parameter options](#blas-parameter-options)
   - [Examples](#examples)
 - [Usage](#usage)
   - [1. Direct Usage (Normal mode)](#1-direct-usage-normal-mode)
@@ -41,6 +42,7 @@ This design enables bit-wise reproducible results while using low-precision matr
 - [Numerical results](#numerical-results)
 - [Acknowledgment](#acknowledgment)
   - [Assistance with debugging](#assistance-with-debugging)
+  - [Assistance with preliminary experiments](#assistance-with-preliminary-experiments)
 - [Contact (Responsible Developer)](#contact-responsible-developer)
 - [References](#references)
 - [Citations](#citations)
@@ -191,20 +193,50 @@ make run MODE="<test-option>... <routine-option>... <precision-option>... [disab
 | `no_Ozaki2_FP8`  | Disable Ozaki-II FP8 tests  |
 | `no_Ozaki1_INT8` | Disable Ozaki-I INT8 tests  |
 
+### BLAS parameter options
+
+By default, the test driver runs all supported combinations of BLAS parameters for each selected routine.
+The following options can be used to restrict the tested parameter combinations.
+
+| Option       | Values                   | Applies to                                                                         |
+| :----------- | :----------------------- | :--------------------------------------------------------------------------------- |
+| `trans=...`  | `all`, `N`, `T`, `C`     | `SYRK`, `SYR2K`, `SYRKX`, `HERK`, `HER2K`, `HERKX`, `TRMM`, `TRSM`                 |
+| `transA=...` | `all`, `N`, `T`, `C`     | `GEMM`, `TRTRMM`                                                                   |
+| `transB=...` | `all`, `N`, `T`, `C`     | `GEMM`, `TRTRMM`                                                                   |
+| `uplo=...`   | `all`, `upper`, `lower`  | `SYRK`, `SYR2K`, `SYRKX`, `HERK`, `HER2K`, `HERKX`, `SYMM`, `HEMM`, `TRMM`, `TRSM` |
+| `uploA=...`  | `all`, `upper`, `lower`  | `TRTRMM`                                                                           |
+| `uploB=...`  | `all`, `upper`, `lower`  | `TRTRMM`                                                                           |
+| `diag=...`   | `all`, `nonunit`, `unit` | `TRMM`, `TRSM`                                                                     |
+| `diagA=...`  | `all`, `nonunit`, `unit` | `TRTRMM`                                                                           |
+| `diagB=...`  | `all`, `nonunit`, `unit` | `TRTRMM`                                                                           |
+| `side=...`   | `all`, `left`, `right`   | `SYMM`, `HEMM`, `TRMM`, `TRSM`                                                     |
+
+Short aliases are also accepted:
+
+| Parameter         | Aliases  |
+| :---------------- | :------- |
+| `all`             | `A`      |
+| `upper`, `lower`  | `U`, `L` |
+| `left`, `right`   | `L`, `R` |
+| `nonunit`, `unit` | `N`, `U` |
+
+For `SYRK`, `SYR2K`, and `SYRKX`, only `trans=N` and `trans=T` are used.
+For `HERK`, `HER2K`, and `HERKX`, only `trans=N` and `trans=C` are used.
+
 ### Examples
 
 ```bash
-# Run FP64 GEMM accuracy tests for square matrices
-make run MODE="accuracy_square GEMM D"
+# Run only non-transposed FP64 GEMM accuracy tests
+make run MODE="accuracy_rectangle GEMM D transA=N transB=N"
 
-# Run FP32 and FP64 timing tests for rectangular GEMM
-make run MODE="time_rectangle GEMM S D"
+# Run lower-triangular SYRK timing tests only
+make run MODE="time_square SYRK D uplo=lower trans=N"
 
-# Run complex Hermitian timing tests
-make run MODE="time_square HEMM HERK HER2K HERKX C Z"
+# Run left-side upper-triangular TRSM timing tests with non-unit diagonal
+make run MODE="time_square TRSM D side=left uplo=upper trans=N diag=nonunit"
 
-# Run triangular-operation timing tests without Ozaki-I
-make run MODE="time_square TRMM TRSM TRTRMM S D C Z no_Ozaki1_INT8"
+# Run one TRTRMM parameter subset
+make run MODE="time_square TRTRMM Z uploA=upper uploB=lower transA=N transB=C diagA=nonunit diagB=unit"
 ```
 
 ## Usage
@@ -237,7 +269,7 @@ See `include/gemm.hpp`, `include/symm.hpp`, etc. for the full function signature
 The TRSM block-size control API is declared in `include/trsm.hpp`:
 
 ```cpp
-void gemmul8::set_block_size_trsm(int nB) noexcept;
+void gemmul8::set_block_size_trsm(const int nB) noexcept;
 int gemmul8::get_block_size_trsm() noexcept;
 ```
 
@@ -341,10 +373,16 @@ The implementation combines:
 The internal block size can be controlled with:
 
 ```cpp
-gemmul8::set_block_size_trsm(int nB);
+gemmul8::set_block_size_trsm(const int nB);
 ```
 
 If `set_block_size_trsm(nB)` has not been called, or if the value set by `set_block_size_trsm(nB)` is non-positive, GEMMul8 automatically selects the TRSM block size from the detected GPU architecture and backend.
+
+> [!NOTE]
+>
+> The automatically selected TRSM block size is a heuristic default and is not guaranteed to be the fastest setting.
+> For performance tuning, benchmark several block sizes and set a custom value with `gemmul8::set_block_size_trsm(nB)`.
+
 A positive value passed to `set_block_size_trsm(nB)` is used as the block size for subsequent `trsm()` and `trsmLt()` calls.
 The setting is process-global and also affects the workspace size returned by `workSizeTrsm()`.
 Therefore, when using a custom block size, call `set_block_size_trsm(nB)` before calling `workSizeTrsm()` and before allocating the workspace.
@@ -774,6 +812,18 @@ See numerical results in the separate repository: [GEMMul8_numerical_results](ht
 - Dr. William Dawson (RIKEN Center for Computational Science, Japan)
 - Dr. Toshiyuki Imamura (RIKEN Center for Computational Science, Japan)
 
+### Assistance with preliminary experiments
+
+The following individuals helped conduct preliminary performance experiments on B200 systems at Yokota Lab:
+
+- Dr. Qianxiang Ma (RIKEN Center for Computational Science, Japan)
+- Prof. Rio Yokota (Institute of Science Tokyo, Japan)
+
+The following individuals helped conduct preliminary experiments on the B200 environment of SAKURAONE, SAKURA internet Inc.'s managed HPC cluster service:
+
+- Takeshi Yamashita (SAKURA internet Inc., Japan)
+- Fumikazu Konishi (SAKURA internet Inc., Japan)
+
 (Affiliations as of 2025)
 
 ## Contact (Responsible Developer)
@@ -820,14 +870,16 @@ See numerical results in the separate repository: [GEMMul8_numerical_results](ht
 ```
 
 ```bibtex
-@misc{uchino2025emulationcomplexmatrixmultiplication,
-    title={Emulation of Complex Matrix Multiplication based on the Chinese Remainder Theorem},
-    author={Yuki Uchino and Qianxiang Ma and Toshiyuki Imamura and Katsuhisa Ozaki and Patrick Lars Gutsche},
-    year={2025},
-    eprint={2512.08321},
-    archivePrefix={arXiv},
-    primaryClass={cs.DC},
-    url={https://arxiv.org/abs/2512.08321},
+@inproceedings{10.23919/ISC.2026.11520500,
+    author={Uchino, Yuki and Ma, Qianxiang and Imamura, Toshiyuki and Ozaki, Katsuhisa and Gutsche, Patrick Lars},
+    booktitle={ISC High Performance 2026 Research Paper Proceedings (41st International Conference)}, 
+    title={Emulation of Complex Matrix Multiplication based on the Chinese Remainder Theorem}, 
+    year={2026},
+    volume={},
+    number={},
+    pages={1-12},
+  url = {https://doi.org/10.23919/ISC.2026.11520500},
+    doi={10.23919/ISC.2026.11520500}
 }
 ```
 
