@@ -161,7 +161,7 @@ static inline cublasStatus_t call_gemmul8_trsm(
         A, static_cast<size_t>(lda),
         B, static_cast<size_t>(ldb),
         num_moduli, fastmode,
-        work,
+        work, false,
         stream);
 
     return CUBLAS_STATUS_SUCCESS;

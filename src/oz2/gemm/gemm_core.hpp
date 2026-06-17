@@ -15,7 +15,7 @@ std::vector<double> gemm_core(
     const TB *const B, size_t ldb,
     const TC *beta,
     TC *const C, size_t ldc,
-    bool fastmode,
+    bool fastmode, bool use_prop,
     void *const work, void *const workA, void *const workB,
     bool enable_skip_scalA, bool enable_skip_scalB,
     bool skip_scalA, bool skip_scalB,
@@ -40,7 +40,7 @@ std::vector<double> gemm_core(
     return core::oz2_core<Func::gemm, TA, TB, TC, BACKEND, NUM_MODULI>(
         handle, op_A, op_B, m, n, k,
         alpha, A, lda, B, ldb, beta, C, ldc,
-        fastmode, work, workA, workB,
+        fastmode, use_prop, work, workA, workB,
         enable_skip_scalA, enable_skip_scalB,
         skip_scalA, skip_scalB, stream);
 }

@@ -283,7 +283,7 @@ void check_time(
                                     &alpha, A, lda,
                                     B, ldb,
                                     C, ldc,
-                                    num_moduli, fastmode, work_emu,
+                                    num_moduli, fastmode, work_emu, false,
                                     nullptr, nullptr, false, false, false, false); },
                         stream);
 
@@ -329,7 +329,7 @@ void check_time(
                                     &alpha, A, lda,
                                     B, ldb,
                                     C, ldc,
-                                    num_moduli, fastmode, work_emu,
+                                    num_moduli, fastmode, work_emu, false,
                                     nullptr, nullptr, false, false, false, false); },
                         stream);
 
@@ -375,7 +375,7 @@ void check_time(
                                     &alpha, A, lda,
                                     B, ldb,
                                     C, ldc,
-                                    num_moduli, fastmode, work_emu,
+                                    num_moduli, fastmode, work_emu, false,
                                     nullptr, nullptr, false, false, false, false, stream); },
                         stream);
 
@@ -421,7 +421,7 @@ void check_time(
                                     &alpha, A, lda,
                                     B, ldb,
                                     C, ldc,
-                                    num_moduli, fastmode, work_emu,
+                                    num_moduli, fastmode, work_emu, false,
                                     nullptr, nullptr, false, false, false, false, stream); },
                         stream);
 

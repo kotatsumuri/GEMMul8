@@ -118,6 +118,7 @@ std::vector<double> syrk(
     const TC *beta, TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     void *const workA      = nullptr,
     bool enable_skip_scalA = false,
     bool skip_scalA        = false);
@@ -131,6 +132,7 @@ std::vector<double> syrkLt(
     const TC *beta, TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     void *const workA      = nullptr,
     bool enable_skip_scalA = false,
     bool skip_scalA        = false,
@@ -146,6 +148,7 @@ inline std::vector<double> syrk(
     const TC *beta, TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     void *const workA      = nullptr,
     bool enable_skip_scalA = false,
     bool skip_scalA        = false //
@@ -153,7 +156,7 @@ inline std::vector<double> syrk(
     return syrk<TA, BACKEND, TC>(
         handle, uplo, trans, n, k,
         alpha, A, lda, beta, C, ldc,
-        num_moduli, fastmode,
+        num_moduli, fastmode, use_prop,
         work, workA,
         enable_skip_scalA, skip_scalA);
 }
@@ -168,6 +171,7 @@ inline std::vector<double> syrkLt(
     const TC *beta, TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     void *const workA      = nullptr,
     bool enable_skip_scalA = false,
     bool skip_scalA        = false,
@@ -176,7 +180,7 @@ inline std::vector<double> syrkLt(
     return syrkLt<TA, BACKEND, TC>(
         handle, uplo, trans, n, k,
         alpha, A, lda, beta, C, ldc,
-        num_moduli, fastmode,
+        num_moduli, fastmode, use_prop,
         work, workA,
         enable_skip_scalA, skip_scalA, stream);
 }
@@ -197,6 +201,7 @@ std::vector<double> syrk(
     const TC *beta, TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     void *const workA      = nullptr,
     bool enable_skip_scalA = false,
     bool skip_scalA        = false);
@@ -210,6 +215,7 @@ std::vector<double> syrkLt(
     const TC *beta, TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     void *const workA      = nullptr,
     bool enable_skip_scalA = false,
     bool skip_scalA        = false,
@@ -225,6 +231,7 @@ inline std::vector<double> syrk(
     const TC *beta, TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     void *const workA      = nullptr,
     bool enable_skip_scalA = false,
     bool skip_scalA        = false //
@@ -232,7 +239,7 @@ inline std::vector<double> syrk(
     return syrk<TA, BACKEND, TC>(
         handle, uplo, trans, n, k,
         alpha, A, lda, beta, C, ldc,
-        num_moduli, fastmode,
+        num_moduli, fastmode, use_prop,
         work, workA,
         enable_skip_scalA, skip_scalA);
 }
@@ -247,6 +254,7 @@ inline std::vector<double> syrkLt(
     const TC *beta, TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     void *const workA      = nullptr,
     bool enable_skip_scalA = false,
     bool skip_scalA        = false,
@@ -255,7 +263,7 @@ inline std::vector<double> syrkLt(
     return syrkLt<TA, BACKEND, TC>(
         handle, uplo, trans, n, k,
         alpha, A, lda, beta, C, ldc,
-        num_moduli, fastmode,
+        num_moduli, fastmode, use_prop,
         work, workA,
         enable_skip_scalA, skip_scalA, stream);
 }

@@ -5,7 +5,8 @@ namespace gemmul8::scaling::fast {
 
 template <typename T, Backend BACKEND, unsigned NUM_MODULI,
           cublasFillMode_t UPLO = CUBLAS_FILL_MODE_FULL,
-          cublasDiagType_t DIAG = CUBLAS_DIAG_NON_UNIT>
+          cublasDiagType_t DIAG = CUBLAS_DIAG_NON_UNIT,
+          bool USE_PROP         = false>
 void scaling(
     const cudaStream_t stream,
     const cublasOperation_t op_A, const cublasSideMode_t side,
@@ -16,7 +17,7 @@ void scaling(
     int16_t *const sftA);
 
 template <typename T, Backend BACKEND, unsigned NUM_MODULI,
-          cublasFillMode_t UPLO_A>
+          cublasFillMode_t UPLO_A, bool USE_PROP = false>
 void scaling_symm(
     const cudaStream_t stream,
     const unsigned n,
@@ -27,7 +28,7 @@ void scaling_symm(
 
 template <typename T, Backend BACKEND, unsigned NUM_MODULI,
           cublasFillMode_t UPLO_A,
-          bool STORE_TRANSPOSE = false>
+          bool STORE_TRANSPOSE = false, bool USE_PROP = false>
 void scaling_hemm(
     const cudaStream_t stream,
     const unsigned n,

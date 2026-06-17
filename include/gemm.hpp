@@ -115,6 +115,7 @@ std::vector<double> gemm(
     TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     void *const workA      = nullptr,
     void *const workB      = nullptr,
     bool enable_skip_scalA = false,
@@ -134,6 +135,7 @@ std::vector<double> gemmLt(
     TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     void *const workA      = nullptr,
     void *const workB      = nullptr,
     bool enable_skip_scalA = false,
@@ -155,6 +157,7 @@ inline std::vector<double> gemm(
     TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     void *const workA      = nullptr,
     void *const workB      = nullptr,
     bool enable_skip_scalA = false,
@@ -165,8 +168,8 @@ inline std::vector<double> gemm(
     return gemm<TA, BACKEND, TB, TC>(
         handle, op_A, op_B, m, n, k,
         alpha, A, lda, B, ldb, beta, C, ldc,
-        num_moduli, fastmode,
-        work, workA, workB,
+        num_moduli, fastmode, work, use_prop,
+        workA, workB,
         enable_skip_scalA, enable_skip_scalB,
         skip_scalA, skip_scalB);
 };
@@ -184,6 +187,7 @@ inline std::vector<double> gemmLt(
     TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     void *const workA      = nullptr,
     void *const workB      = nullptr,
     bool enable_skip_scalA = false,
@@ -195,8 +199,8 @@ inline std::vector<double> gemmLt(
     return gemmLt<TA, BACKEND, TB, TC>(
         handle, op_A, op_B, m, n, k,
         alpha, A, lda, B, ldb, beta, C, ldc,
-        num_moduli, fastmode,
-        work, workA, workB,
+        num_moduli, fastmode, work, use_prop,
+        workA, workB,
         enable_skip_scalA, enable_skip_scalB,
         skip_scalA, skip_scalB, stream);
 };
@@ -220,6 +224,7 @@ std::vector<double> gemm(
     TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     void *const workA      = nullptr,
     void *const workB      = nullptr,
     bool enable_skip_scalA = false,
@@ -239,6 +244,7 @@ std::vector<double> gemmLt(
     TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     void *const workA      = nullptr,
     void *const workB      = nullptr,
     bool enable_skip_scalA = false,
@@ -260,6 +266,7 @@ inline std::vector<double> gemm(
     TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     void *const workA      = nullptr,
     void *const workB      = nullptr,
     bool enable_skip_scalA = false,
@@ -270,8 +277,8 @@ inline std::vector<double> gemm(
     return gemm<TA, BACKEND, TB, TC>(
         handle, op_A, op_B, m, n, k,
         alpha, A, lda, B, ldb, beta, C, ldc,
-        num_moduli, fastmode,
-        work, workA, workB,
+        num_moduli, fastmode, work, use_prop,
+        workA, workB,
         enable_skip_scalA, enable_skip_scalB,
         skip_scalA, skip_scalB);
 };
@@ -289,6 +296,7 @@ inline std::vector<double> gemmLt(
     TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     void *const workA      = nullptr,
     void *const workB      = nullptr,
     bool enable_skip_scalA = false,
@@ -300,8 +308,8 @@ inline std::vector<double> gemmLt(
     return gemmLt<TA, BACKEND, TB, TC>(
         handle, op_A, op_B, m, n, k,
         alpha, A, lda, B, ldb, beta, C, ldc,
-        num_moduli, fastmode,
-        work, workA, workB,
+        num_moduli, fastmode, work, use_prop,
+        workA, workB,
         enable_skip_scalA, enable_skip_scalB,
         skip_scalA, skip_scalB, stream);
 };

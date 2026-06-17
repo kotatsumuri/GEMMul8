@@ -32,6 +32,7 @@ template std::vector<double> herk<TA, BE, TC>(
     const std::conditional_t<std::is_same_v<TC, cuDoubleComplex>, double, float> *, TC *const, size_t,
     int, bool,
     void *const,
+    bool,
     void *const,
     bool, bool);
 

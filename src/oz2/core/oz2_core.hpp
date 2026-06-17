@@ -32,7 +32,7 @@ inline std::vector<double> oz2_core(
     const TB *const B, size_t ldb,
     const TBeta *beta,
     TC *const C, size_t ldc,
-    bool fastmode,
+    bool fastmode, bool use_prop,
     void *const work, void *const workA, void *const workB,
     bool enable_skip_scalA, bool enable_skip_scalB,
     bool skip_scalA, bool skip_scalB,
@@ -110,10 +110,17 @@ inline std::vector<double> oz2_core(
 
     if (fastmode) {
 
-        scaling_fast<TA, TB, BACKEND, NUM_MODULI, STRUCT_A, STRUCT_B, UPLO_A, UPLO_B, DIAG_A, DIAG_B>(
-            stream, op_A, op_B, m, n, k,
-            A, lda, A_lo, lda_lo, sizeA, sftA, skipA,
-            B, ldb, B_lo, ldb_lo, sizeB, sftB, skipB);
+        if (use_prop) {
+            scaling_fast<TA, TB, BACKEND, NUM_MODULI, STRUCT_A, STRUCT_B, UPLO_A, UPLO_B, DIAG_A, DIAG_B, true>(
+                stream, op_A, op_B, m, n, k,
+                A, lda, A_lo, lda_lo, sizeA, sftA, skipA,
+                B, ldb, B_lo, ldb_lo, sizeB, sftB, skipB);
+        } else {
+            scaling_fast<TA, TB, BACKEND, NUM_MODULI, STRUCT_A, STRUCT_B, UPLO_A, UPLO_B, DIAG_A, DIAG_B, false>(
+                stream, op_A, op_B, m, n, k,
+                A, lda, A_lo, lda_lo, sizeA, sftA, skipA,
+                B, ldb, B_lo, ldb_lo, sizeB, sftB, skipB);
+        }
 
     } else {
 
@@ -207,7 +214,7 @@ inline std::vector<double> oz2_core_rk(
     const TA *const A, size_t lda,
     const TBeta *beta,
     TC *const C, size_t ldc,
-    bool fastmode,
+    bool fastmode, bool use_prop,
     void *const work, void *const workA,
     bool enable_skip_scalA,
     bool skip_scalA,
@@ -279,8 +286,13 @@ inline std::vector<double> oz2_core_rk(
 
     if (fastmode) {
 
-        scaling_fast_rk<FUNC, TA, BACKEND, NUM_MODULI>(
-            stream, op_A, n, k, A, lda, A_lo, lda_lo, sizeA, sftA, skipA);
+        if (use_prop) {
+            scaling_fast_rk<FUNC, TA, BACKEND, NUM_MODULI, true>(
+                stream, op_A, n, k, A, lda, A_lo, lda_lo, sizeA, sftA, skipA);
+        } else {
+            scaling_fast_rk<FUNC, TA, BACKEND, NUM_MODULI, false>(
+                stream, op_A, n, k, A, lda, A_lo, lda_lo, sizeA, sftA, skipA);
+        }
 
     } else {
 

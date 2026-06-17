@@ -136,7 +136,8 @@ std::vector<double> trsm(
     const TA *const A, size_t lda,
     TB *const B, size_t ldb,
     int num_moduli, bool fastmode,
-    void *const work);
+    void *const work,
+    bool use_prop = false);
 
 template <typename TA, Backend BACKEND = Backend::INT8, typename TB = TA>
 std::vector<double> trsmLt(
@@ -149,6 +150,7 @@ std::vector<double> trsmLt(
     TB *const B, size_t ldb,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     cudaStream_t stream = 0);
 
 // Alternative template-argument order:
@@ -162,12 +164,13 @@ inline std::vector<double> trsm(
     const TA *const A, size_t lda,
     TB *const B, size_t ldb,
     int num_moduli, bool fastmode,
-    void *const work //
+    void *const work,
+    bool use_prop = false //
 ) {
     return trsm<TA, BACKEND, TB>(
         handle, side, uplo, trans, diag, m, n,
         alpha, A, lda, B, ldb,
-        num_moduli, fastmode, work);
+        num_moduli, fastmode, work, use_prop);
 }
 
 // Alternative template-argument order:
@@ -182,12 +185,13 @@ inline std::vector<double> trsmLt(
     TB *const B, size_t ldb,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     cudaStream_t stream = 0 //
 ) {
     return trsmLt<TA, BACKEND, TB>(
         handle, side, uplo, trans, diag, m, n,
         alpha, A, lda, B, ldb,
-        num_moduli, fastmode, work, stream);
+        num_moduli, fastmode, work, use_prop, stream);
 }
 
 #endif
@@ -207,7 +211,8 @@ std::vector<double> trsm(
     const TA *const A, size_t lda,
     TB *const B, size_t ldb,
     int num_moduli, bool fastmode,
-    void *const work);
+    void *const work,
+    bool use_prop = false);
 
 template <typename TA, Backend BACKEND = Backend::INT8, typename TB = TA>
 std::vector<double> trsmLt(
@@ -220,6 +225,7 @@ std::vector<double> trsmLt(
     TB *const B, size_t ldb,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     hipStream_t stream = 0);
 
 // Alternative template-argument order:
@@ -233,12 +239,13 @@ inline std::vector<double> trsm(
     const TA *const A, size_t lda,
     TB *const B, size_t ldb,
     int num_moduli, bool fastmode,
-    void *const work //
+    void *const work,
+    bool use_prop = false //
 ) {
     return trsm<TA, BACKEND, TB>(
         handle, side, uplo, trans, diag, m, n,
         alpha, A, lda, B, ldb,
-        num_moduli, fastmode, work);
+        num_moduli, fastmode, work, use_prop);
 }
 
 // Alternative template-argument order:
@@ -253,12 +260,13 @@ inline std::vector<double> trsmLt(
     TB *const B, size_t ldb,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     hipStream_t stream = 0 //
 ) {
     return trsmLt<TA, BACKEND, TB>(
         handle, side, uplo, trans, diag, m, n,
         alpha, A, lda, B, ldb,
-        num_moduli, fastmode, work, stream);
+        num_moduli, fastmode, work, use_prop, stream);
 }
 
 #endif

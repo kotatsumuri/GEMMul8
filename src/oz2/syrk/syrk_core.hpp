@@ -14,7 +14,7 @@ std::vector<double> syrk_core(
     const TA *const A, size_t lda,
     const TC *beta,
     TC *const C, size_t ldc,
-    bool fastmode,
+    bool fastmode, bool use_prop,
     void *const work, void *const workA,
     bool enable_skip_scalA,
     bool skip_scalA,
@@ -47,7 +47,7 @@ std::vector<double> syrk_core(
         return core::oz2_core_rk<Func::syrk, TA, TC, BACKEND, NUM_MODULI, TC, TC, UPLO_C>(
             handle, op_A, n, k,
             alpha, A, lda, beta, C, ldc,
-            fastmode, work, workA,
+            fastmode, use_prop, work, workA,
             enable_skip_scalA, skip_scalA,
             stream);
     } else {
@@ -55,7 +55,7 @@ std::vector<double> syrk_core(
         return core::oz2_core_rk<Func::syrk, TA, TC, BACKEND, NUM_MODULI, TC, TC, UPLO_C>(
             handle, op_A, n, k,
             alpha, A, lda, beta, C, ldc,
-            fastmode, work, workA,
+            fastmode, use_prop, work, workA,
             enable_skip_scalA, skip_scalA,
             stream);
     }

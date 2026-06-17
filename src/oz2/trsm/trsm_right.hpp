@@ -17,7 +17,7 @@ inline std::vector<double> trsm_right(
     const TB *alpha,
     const TA *const A, size_t lda,
     TB *const B, size_t ldb,
-    bool fastmode,
+    bool fastmode, bool use_prop,
     void *const work,
     cudaStream_t stream //
 ) {
@@ -95,7 +95,7 @@ inline std::vector<double> trsm_right(
             core::oz2_core<Func::gemm, TB, TA, TB, BACKEND, NUM_MODULI, TB, TB>(
                 handle, CUBLAS_OP_N, op_A, m, cols, jb,
                 &minus_one, Bj, ldb, Ablk, lda, beta_gemm, Cblk, ldb,
-                fastmode, work, nullptr, nullptr, false, false, false, false, stream);
+                fastmode, use_prop, work, nullptr, nullptr, false, false, false, false, stream);
         };
 
     unsigned event_idx = 0;

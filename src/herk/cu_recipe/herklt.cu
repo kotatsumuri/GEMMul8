@@ -30,6 +30,7 @@ template std::vector<double> herkLt<TA, BE, TC>(
     const std::conditional_t<std::is_same_v<TC, cuDoubleComplex>, double, float> *, TC *const, size_t,
     int, bool,
     void *const,
+    bool,
     void *const,
     bool, bool,
     cudaStream_t);

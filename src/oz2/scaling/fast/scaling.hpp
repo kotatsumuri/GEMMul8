@@ -10,7 +10,7 @@
 namespace gemmul8::scaling::fast {
 
 template <typename T, Backend BACKEND, unsigned NUM_MODULI,
-          cublasFillMode_t UPLO, cublasDiagType_t DIAG, bool CONJ>
+          cublasFillMode_t UPLO, cublasDiagType_t DIAG, bool CONJ, bool USE_PROP = false>
 __global__ void scaling_colwise(
     const unsigned rows_A,
     const T *const __restrict__ A, const size_t lda,
@@ -25,7 +25,7 @@ __global__ void scaling_colwise(
     const unsigned col_idx         = blockIdx.x;
     const T *const __restrict__ in = A + col_idx * lda;
 
-    const int32_t sft = calc_sft_colwise<T, BACKEND, NUM_MODULI, UPLO, DIAG>(
+    const int32_t sft = calc_sft_colwise<T, BACKEND, NUM_MODULI, UPLO, DIAG, USE_PROP>(
         rows_A, in, sftA, samax, ssum);
 
     general::scaling_colwise_device<T, BACKEND, NUM_MODULI, UPLO, DIAG, CONJ>(
@@ -33,7 +33,7 @@ __global__ void scaling_colwise(
 }
 
 template <typename T, Backend BACKEND, unsigned NUM_MODULI,
-          cublasFillMode_t UPLO, cublasDiagType_t DIAG>
+          cublasFillMode_t UPLO, cublasDiagType_t DIAG, bool USE_PROP = false>
 void scaling(
     const cudaStream_t stream,
     const cublasOperation_t op_A, const cublasSideMode_t side,
@@ -54,7 +54,7 @@ void scaling(
             U *const partial_amax = general::temporary_memory<common::low_t<BACKEND>, U>(A_lo.ptr0);
             U *const partial_sum  = partial_amax + size_t(rows_A) * num_col_blocks;
 
-            calc_sft_rowwise_launch<T, BACKEND, NUM_MODULI, UPLO, DIAG>(
+            calc_sft_rowwise_launch<T, BACKEND, NUM_MODULI, UPLO, DIAG, USE_PROP>(
                 stream, rows_A, cols_A, A, lda, sftA, partial_amax, partial_sum);
 
             if constexpr (UPLO != CUBLAS_FILL_MODE_FULL) {
@@ -72,14 +72,14 @@ void scaling(
             // A: cols_A x rows_A -> A_lo: cols_A x rows_A
             if (op_A == CUBLAS_OP_T) {
 
-                scaling_colwise<T, BACKEND, NUM_MODULI, UPLO, DIAG, false>
+                scaling_colwise<T, BACKEND, NUM_MODULI, UPLO, DIAG, false, USE_PROP>
                     <<<rows_A, threads_fast, 0, stream>>>(
                         cols_A, A, lda, A_lo, lda_lo >> 2, incA_lo >> 2, sftA);
 
             } else {
 
                 constexpr bool CONJ = (common::isComplex<T>) ? true : false;
-                scaling_colwise<T, BACKEND, NUM_MODULI, UPLO, DIAG, CONJ>
+                scaling_colwise<T, BACKEND, NUM_MODULI, UPLO, DIAG, CONJ, USE_PROP>
                     <<<rows_A, threads_fast, 0, stream>>>(
                         cols_A, A, lda, A_lo, lda_lo >> 2, incA_lo >> 2, sftA);
             }
@@ -93,7 +93,7 @@ void scaling(
             }
 
             // A: rows_A x cols_A -> A_lo: rows_A x cols_A
-            scaling_colwise<T, BACKEND, NUM_MODULI, UPLO, DIAG, false>
+            scaling_colwise<T, BACKEND, NUM_MODULI, UPLO, DIAG, false, USE_PROP>
                 <<<cols_A, threads_fast, 0, stream>>>(
                     rows_A, A, lda, A_lo, lda_lo >> 2, incA_lo >> 2, sftA);
 
@@ -107,7 +107,7 @@ void scaling(
             U *const partial_amax = general::temporary_memory<common::low_t<BACKEND>, U>(A_lo.ptr0);
             U *const partial_sum  = partial_amax + size_t(cols_A) * num_col_blocks;
 
-            calc_sft_rowwise_launch<T, BACKEND, NUM_MODULI, UPLO, DIAG>(
+            calc_sft_rowwise_launch<T, BACKEND, NUM_MODULI, UPLO, DIAG, USE_PROP>(
                 stream, cols_A, rows_A, A, lda, sftA, partial_amax, partial_sum);
 
             if constexpr (UPLO != CUBLAS_FILL_MODE_FULL) {

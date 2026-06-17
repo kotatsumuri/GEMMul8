@@ -17,7 +17,7 @@ std::vector<double> trtrmm_core(
     const TB *const B, size_t ldb,
     const TC *beta,
     TC *const C, size_t ldc,
-    bool fastmode,
+    bool fastmode, bool use_prop,
     void *const work, void *const workA, void *const workB,
     bool enable_skip_scalA, bool enable_skip_scalB,
     bool skip_scalA, bool skip_scalB,
@@ -56,7 +56,7 @@ std::vector<double> trtrmm_core(
                           STRUCT_A, STRUCT_B, UA, UB, DA, DB, UPLO_C>(           \
         handle, trans_A, trans_B, m, n, k,                                       \
         alpha, A, lda, B, ldb, beta, C, ldc,                                     \
-        fastmode, work, workA, workB,                                            \
+        fastmode, use_prop, work, workA, workB,                                  \
         enable_skip_scalA, enable_skip_scalB,                                    \
         skip_scalA, skip_scalB, stream)
 

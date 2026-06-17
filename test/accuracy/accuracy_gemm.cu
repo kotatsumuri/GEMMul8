@@ -98,35 +98,36 @@ inline void check_accuracy(
     bool run_oz2_f8 = run_Ozaki2_F8;
     bool run_oz1_i8 = run_Ozaki1_I8 && use_ozaki1;
 
-    const size_t m     = is_square ? 8192 : 128;
-    const size_t n     = is_square ? 8192 : 128;
-    const size_t k_max = is_square ? 8192 : *std::max_element(begin(N_list), end(N_list));
+    const size_t max_N = *std::max_element(begin(N_list), end(N_list));
+    const size_t m_max = is_square ? max_N : 128;
+    const size_t n_max = is_square ? max_N : 128;
+    const size_t k_max = max_N;
 
-    const size_t rowsA_max = (transa == CUBLAS_OP_N) ? m : k_max;
-    const size_t colsA_max = (transa == CUBLAS_OP_N) ? k_max : m;
+    const size_t rowsA_max = (transa == CUBLAS_OP_N) ? m_max : k_max;
+    const size_t colsA_max = (transa == CUBLAS_OP_N) ? k_max : m_max;
 
-    const size_t rowsB_max = (transb == CUBLAS_OP_N) ? k_max : n;
-    const size_t colsB_max = (transb == CUBLAS_OP_N) ? n : k_max;
+    const size_t rowsB_max = (transb == CUBLAS_OP_N) ? k_max : n_max;
+    const size_t colsB_max = (transb == CUBLAS_OP_N) ? n_max : k_max;
 
     const size_t size_A = rowsA_max * colsA_max;
     const size_t size_B = rowsB_max * colsB_max;
-    const size_t size_C = m * n;
+    const size_t size_C = m_max * n_max;
 
     const size_t lwork_blas = size_t(32) << 20;
 
     const size_t lwork_gemmul8_i8 =
         (run_oz2_i8)
-            ? gemmul8::workSize<testTraits<T>::is_complex, gemmul8::Backend::INT8, func>(m, n, k_max, num_moduli_max)
+            ? gemmul8::workSize<testTraits<T>::is_complex, gemmul8::Backend::INT8, func>(m_max, n_max, k_max, num_moduli_max)
             : 0;
 
     const size_t lwork_gemmul8_f8 =
         (run_oz2_f8)
-            ? gemmul8::workSize<testTraits<T>::is_complex, gemmul8::Backend::FP8, func>(m, n, k_max, num_moduli_max)
+            ? gemmul8::workSize<testTraits<T>::is_complex, gemmul8::Backend::FP8, func>(m_max, n_max, k_max, num_moduli_max)
             : 0;
 
     const size_t lwork_ozaki1 =
         (run_oz1_i8)
-            ? ozaki1::workSize(m, n, k_max, 1, testTraits<T>::is_complex, 8 * num_slice_max - 1)
+            ? ozaki1::workSize(m_max, n_max, k_max, 1, testTraits<T>::is_complex, 8 * num_slice_max - 1)
             : 0;
 
     const size_t lwork_emu = std::max(std::max(lwork_gemmul8_i8, lwork_gemmul8_f8), lwork_ozaki1);
@@ -143,14 +144,11 @@ inline void check_accuracy(
     CHECK_CUBLAS(cublasSetWorkspace(handle, work_blas, lwork_blas));
     CHECK_CUDA(cudaStreamSynchronize(stream));
 
-    for (auto &phi : phi_list) {
-        std::vector<size_t> K_list;
-        if (is_square) {
-            K_list = std::vector<size_t>{size_t(8192)};
-        } else {
-            K_list = N_list;
-        }
+    for (auto &phi : phi_list<T>) {
+        std::vector<size_t> K_list = N_list;
         for (auto &k : K_list) {
+            const size_t m = is_square ? k : 128;
+            const size_t n = is_square ? k : 128;
 
             const int64_t mi = static_cast<int64_t>(m);
             const int64_t ni = static_cast<int64_t>(n);
@@ -372,6 +370,41 @@ inline void check_accuracy(
             }
 
             //-------------------------------
+            // fast mode int8 proposed
+            //-------------------------------
+            if (run_oz2_i8) {
+                const std::string funcname =
+                    std::to_string(phi) + "," +
+                    std::to_string(m) + "," +
+                    std::to_string(n) + "," +
+                    std::to_string(k) + "," +
+                    std::string("OS2-i8-prop") + ",";
+
+                PRINT_nobreak(outFile, funcname);
+
+                for (unsigned num_moduli = num_moduli_min; num_moduli <= num_moduli_max; ++num_moduli) {
+                    constexpr bool isOzaki2            = true;
+                    constexpr bool fastmode            = true;
+                    constexpr gemmul8::Backend backend = gemmul8::Backend::INT8;
+
+                    evaluate_error<isOzaki2, T, accu_t>(
+                        outFile,
+                        [&]() { gemmul8::gemm<T, backend, T, T>(
+                                    handle, transa, transb, m, n, k,
+                                    &alpha,
+                                    A, lda,
+                                    B, ldb,
+                                    &beta,
+                                    C, ldc,
+                                    num_moduli, fastmode, work_emu, true); },
+                        m, n, C, m, C_hi, m, stream);
+                }
+
+                PRINT(outFile, "");
+                CHECK_CUDA(cudaStreamSynchronize(stream));
+            }
+
+            //-------------------------------
             // accu mode int8
             //-------------------------------
             if (run_oz2_i8) {
@@ -434,7 +467,7 @@ inline void check_accuracy(
                                     B, ldb,
                                     &beta,
                                     C, ldc,
-                                    num_moduli, fastmode, work_emu,
+                                    num_moduli, fastmode, work_emu, false,
                                     nullptr, nullptr, false, false, false, false, stream); },
                         m, n, C, m, C_hi, m, stream);
                 }
@@ -470,7 +503,7 @@ inline void check_accuracy(
                                     B, ldb,
                                     &beta,
                                     C, ldc,
-                                    num_moduli, fastmode, work_emu,
+                                    num_moduli, fastmode, work_emu, false,
                                     nullptr, nullptr, false, false, false, false, stream); },
                         m, n, C, m, C_hi, m, stream);
                 }

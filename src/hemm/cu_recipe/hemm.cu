@@ -39,6 +39,7 @@ template std::vector<double> hemm<TA, BE, TB, TC>(
     TC *const, size_t,
     int, bool,
     void *const,
+    bool,
     void *const,
     void *const,
     bool, bool, bool, bool);

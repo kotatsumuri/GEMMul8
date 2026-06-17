@@ -15,7 +15,8 @@ std::vector<double> trsm(
     const TA *const A, size_t lda,
     TB *const B, size_t ldb,
     int num_moduli, bool fastmode,
-    void *const work //
+    void *const work,
+    bool use_prop //
 ) {
     static_assert(std::is_same_v<TA, TB>, "TA and TB must be same.");
 
@@ -27,7 +28,7 @@ std::vector<double> trsm(
             common::Handle_t(common::CublasTag{}, handle),
             side, uplo, trans, diag, m, n,
             alpha, A, lda, B, ldb,
-            num_moduli, fastmode, work, stream);
+            num_moduli, fastmode, use_prop, work, stream);
     } else if (num_moduli < 0) {
         assert(false && "not implemented yet");
     } else {
@@ -48,6 +49,7 @@ std::vector<double> trsmLt(
     TB *const B, size_t ldb,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop,
     cudaStream_t stream //
 ) {
     static_assert(std::is_same_v<TA, TB>, "TA and TB must be same.");
@@ -57,7 +59,7 @@ std::vector<double> trsmLt(
             common::Handle_t(common::CublasLtTag{}, handle),
             side, uplo, trans, diag, m, n,
             alpha, A, lda, B, ldb,
-            num_moduli, fastmode, work, stream);
+            num_moduli, fastmode, use_prop, work, stream);
     } else if (num_moduli < 0) {
         assert(false && "not implemented yet");
     } else {

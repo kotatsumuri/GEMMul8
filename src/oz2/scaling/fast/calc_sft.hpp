@@ -20,6 +20,16 @@ __device__ __forceinline__ int32_t calc_sft(double amax, double vecnrm) {
 }
 
 template <Backend BACKEND, unsigned NUM_MODULI>
+__device__ __forceinline__ int32_t calc_sft_prop(double vecnrm) {
+    if (vecnrm == 0.0) return 0;
+    const int32_t exponent = common::Tilogb<double>(vecnrm);
+    const float vecnrmf    = __double2float_ru(scalbn(vecnrm, -exponent));
+    const float mu0        = __fsub_rd(common::table::log2P<BACKEND, NUM_MODULI>, exponent * 0.5f);
+    const float mu1        = __fadd_ru(__log2f(vecnrmf) * 0.5f, 0x1.0000000000000p-23F);
+    return __float2int_rd(__fsub_rd(mu0, mu1));
+}
+
+template <Backend BACKEND, unsigned NUM_MODULI>
 __device__ __forceinline__ int32_t calc_sft(float amax, float vecnrm) {
     if (amax == 0.0f) return 0;
     const int32_t exponent = common::Tilogb<float>(vecnrm);
@@ -30,8 +40,18 @@ __device__ __forceinline__ int32_t calc_sft(float amax, float vecnrm) {
     return __float2int_rd(exp1) - common::Tilogb<float>(amax);
 }
 
+template <Backend BACKEND, unsigned NUM_MODULI>
+__device__ __forceinline__ int32_t calc_sft_prop(float vecnrm) {
+    if (vecnrm == 0.0f) return 0;
+    const int32_t exponent = common::Tilogb<float>(vecnrm);
+    const float vecnrmf    = scalbn(vecnrm, -exponent);
+    const float mu0        = __fsub_rd(common::table::log2P<BACKEND, NUM_MODULI>, exponent * 0.5f);
+    const float mu1        = __fadd_ru(__log2f(vecnrmf) * 0.5f, 0x1.0000000000000p-23F);
+    return __float2int_rd(__fsub_rd(mu0, mu1));
+}
+
 template <typename T, Backend BACKEND, unsigned NUM_MODULI,
-          cublasFillMode_t UPLO, cublasDiagType_t DIAG>
+          cublasFillMode_t UPLO, cublasDiagType_t DIAG, bool USE_PROP = false>
 __global__ void calc_sft_rowwise(
     const unsigned rows_A, const unsigned cols_A,
     const T *const __restrict__ A, const size_t lda,
@@ -51,13 +71,15 @@ __global__ void calc_sft_rowwise(
 
     const unsigned row_idx = blockIdx.x * common::TILE_DIM + threadIdx.y;
     if (row_idx < rows_A && threadIdx.x == 0) {
-        const int32_t sft = calc_sft<BACKEND, NUM_MODULI>(amax, sum);
-        sftA[row_idx]     = int16_t(-sft);
+        int32_t sft;
+        if constexpr (USE_PROP) sft = calc_sft_prop<BACKEND, NUM_MODULI>(sum);
+        else                    sft = calc_sft<BACKEND, NUM_MODULI>(sum, amax);
+        sftA[row_idx] = int16_t(-sft);
     }
 }
 
 template <typename T, Backend BACKEND, unsigned NUM_MODULI,
-          cublasFillMode_t UPLO, cublasDiagType_t DIAG>
+          cublasFillMode_t UPLO, cublasDiagType_t DIAG, bool USE_PROP = false>
 __device__ __forceinline__ int32_t calc_sft_colwise(
     const unsigned rows_A,
     const T *const __restrict__ in,
@@ -75,7 +97,9 @@ __device__ __forceinline__ int32_t calc_sft_colwise(
         amax             = max(amax, Uone);
     }
 
-    const int32_t sft = calc_sft<BACKEND, NUM_MODULI>(amax, sum);
+    int32_t sft;
+    if constexpr (USE_PROP) sft = calc_sft_prop<BACKEND, NUM_MODULI>(sum);
+    else                    sft = calc_sft<BACKEND, NUM_MODULI>(sum, amax);
     if (threadIdx.x == 0) {
         const unsigned col_idx = blockIdx.x;
         sftA[col_idx]          = int16_t(-sft);
@@ -108,7 +132,7 @@ __global__ void calc_stat_sym_rowwise(
 }
 
 template <typename T, Backend BACKEND, unsigned NUM_MODULI,
-          cublasFillMode_t UPLO>
+          cublasFillMode_t UPLO, bool USE_PROP = false>
 __global__ void calc_sft_sym_colwise(
     const unsigned n,
     const T *const __restrict__ A, const size_t lda,
@@ -131,11 +155,16 @@ __global__ void calc_sft_sym_colwise(
         n, in, samax, ssum, sum_col);
 
     if (threadIdx.x == 0) {
-        const U amax_all = common::Tmax<U>(amaxA[col_idx], amax_col);
-        const U sum_all  = common::__Tadd_ru<U>(sumA[col_idx], sum_col);
+        const U sum_all = common::__Tadd_ru<U>(sumA[col_idx], sum_col);
 
-        const int32_t sft = calc_sft<BACKEND, NUM_MODULI>(amax_all, sum_all);
-        sftA[col_idx]     = int16_t(-sft);
+        int32_t sft;
+        if constexpr (USE_PROP) {
+            sft = calc_sft_prop<BACKEND, NUM_MODULI>(sum_all);
+        } else {
+            const U amax_all = common::Tmax<U>(amaxA[col_idx], amax_col);
+            sft = calc_sft<BACKEND, NUM_MODULI>(sum_all, amax_all);
+        }
+        sftA[col_idx] = int16_t(-sft);
     }
 }
 
@@ -273,7 +302,8 @@ __global__ void calc_sft_rowwise_partial(
     }
 }
 
-template <typename T, Backend BACKEND, unsigned NUM_MODULI, cublasDiagType_t DIAG>
+template <typename T, Backend BACKEND, unsigned NUM_MODULI,
+          cublasDiagType_t DIAG, bool USE_PROP = false>
 __global__ void calc_sft_rowwise_reduce(
     const unsigned rows_A,
     const unsigned num_col_blocks,
@@ -305,14 +335,16 @@ __global__ void calc_sft_rowwise_reduce(
         }
 
         if (threadIdx.x == 0) {
-            const int32_t sft = calc_sft<BACKEND, NUM_MODULI>(amax, sum);
-            sftA[row_idx]     = int16_t(-sft);
+            int32_t sft;
+            if constexpr (USE_PROP) sft = calc_sft_prop<BACKEND, NUM_MODULI>(sum);
+            else                    sft = calc_sft<BACKEND, NUM_MODULI>(sum, amax);
+            sftA[row_idx] = int16_t(-sft);
         }
     }
 }
 
 template <typename T, Backend BACKEND, unsigned NUM_MODULI,
-          cublasFillMode_t UPLO, cublasDiagType_t DIAG>
+          cublasFillMode_t UPLO, cublasDiagType_t DIAG, bool USE_PROP = false>
 inline void calc_sft_rowwise_launch(
     const cudaStream_t stream,
     const unsigned rows_A, const unsigned cols_A,
@@ -328,7 +360,7 @@ inline void calc_sft_rowwise_launch(
         const unsigned grid_findmax =
             (rows_A + common::TILE_DIM - 1U) / common::TILE_DIM;
 
-        calc_sft_rowwise<T, BACKEND, NUM_MODULI, UPLO, DIAG>
+        calc_sft_rowwise<T, BACKEND, NUM_MODULI, UPLO, DIAG, USE_PROP>
             <<<grid_findmax, threads_findmax, 0, stream>>>(
                 rows_A, cols_A, A, lda, sftA);
         return;
@@ -336,7 +368,7 @@ inline void calc_sft_rowwise_launch(
 
     if (cols_A < rowwise_sft_split_threshold) {
         const unsigned grid_findmax = (rows_A + common::TILE_DIM - 1U) / common::TILE_DIM;
-        calc_sft_rowwise<T, BACKEND, NUM_MODULI, UPLO, DIAG>
+        calc_sft_rowwise<T, BACKEND, NUM_MODULI, UPLO, DIAG, USE_PROP>
             <<<grid_findmax, threads_findmax, 0, stream>>>(
                 rows_A, cols_A, A, lda, sftA);
         return;
@@ -356,7 +388,7 @@ inline void calc_sft_rowwise_launch(
     const unsigned grid_reduce =
         (rows_A + threads_y_rowwise_sft_reduce - 1U) / threads_y_rowwise_sft_reduce;
 
-    calc_sft_rowwise_reduce<T, BACKEND, NUM_MODULI, DIAG>
+    calc_sft_rowwise_reduce<T, BACKEND, NUM_MODULI, DIAG, USE_PROP>
         <<<grid_reduce, threads_reduce, 0, stream>>>(
             rows_A, num_col_blocks, partial_amax, partial_sum, sftA);
 }

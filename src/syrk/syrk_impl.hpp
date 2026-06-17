@@ -14,6 +14,7 @@ std::vector<double> syrk(
     const TC *beta, TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop,
     void *const workA,
     bool enable_skip_scalA,
     bool skip_scalA //
@@ -29,7 +30,7 @@ std::vector<double> syrk(
             common::Handle_t(common::CublasTag{}, handle),
             uplo, trans, n, k,
             alpha, A, lda, beta, C, ldc,
-            num_moduli, fastmode, work, workA,
+            num_moduli, fastmode, use_prop, work, workA,
             enable_skip_scalA, skip_scalA,
             stream);
     } else if (num_moduli < 0) {
@@ -50,6 +51,7 @@ std::vector<double> syrkLt(
     const TC *beta, TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop,
     void *const workA,
     bool enable_skip_scalA,
     bool skip_scalA,
@@ -63,7 +65,7 @@ std::vector<double> syrkLt(
             common::Handle_t(common::CublasLtTag{}, handle),
             uplo, trans, n, k,
             alpha, A, lda, beta, C, ldc,
-            num_moduli, fastmode, work, workA,
+            num_moduli, fastmode, use_prop, work, workA,
             enable_skip_scalA, skip_scalA,
             stream);
     } else if (num_moduli < 0) {

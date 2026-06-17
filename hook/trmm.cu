@@ -207,7 +207,7 @@ static inline cublasStatus_t call_gemmul8_trmm(
             B, static_cast<size_t>(ldb),
             C, static_cast<size_t>(ldc),
             num_moduli, fastmode,
-            workC, workA, workB,
+            workC, false, workA, workB,
             enable_skip_A, enable_skip_B,
             skip_A, skip_B);
 
@@ -227,7 +227,7 @@ static inline cublasStatus_t call_gemmul8_trmm(
         B, static_cast<size_t>(ldb),
         C, static_cast<size_t>(ldc),
         num_moduli, fastmode,
-        workC, workA, workB,
+        workC, false, workA, workB,
         enable_skip_A, enable_skip_B,
         skip_A, skip_B,
         stream);

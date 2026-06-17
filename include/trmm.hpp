@@ -127,6 +127,7 @@ std::vector<double> trmm(
     TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     void *const workA      = nullptr,
     void *const workB      = nullptr,
     bool enable_skip_scalA = false,
@@ -146,6 +147,7 @@ std::vector<double> trmmLt(
     TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     void *const workA      = nullptr,
     void *const workB      = nullptr,
     bool enable_skip_scalA = false,
@@ -167,6 +169,7 @@ inline std::vector<double> trmm(
     TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     void *const workA      = nullptr,
     void *const workB      = nullptr,
     bool enable_skip_scalA = false,
@@ -177,8 +180,8 @@ inline std::vector<double> trmm(
     return trmm<TA, BACKEND, TB, TC>(
         handle, side, uplo, trans, diag, m, n,
         alpha, A, lda, B, ldb, C, ldc,
-        num_moduli, fastmode,
-        work, workA, workB,
+        num_moduli, fastmode, work, use_prop,
+        workA, workB,
         enable_skip_scalA, enable_skip_scalB,
         skip_scalA, skip_scalB);
 }
@@ -196,6 +199,7 @@ inline std::vector<double> trmmLt(
     TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     void *const workA      = nullptr,
     void *const workB      = nullptr,
     bool enable_skip_scalA = false,
@@ -207,8 +211,8 @@ inline std::vector<double> trmmLt(
     return trmmLt<TA, BACKEND, TB, TC>(
         handle, side, uplo, trans, diag, m, n,
         alpha, A, lda, B, ldb, C, ldc,
-        num_moduli, fastmode,
-        work, workA, workB,
+        num_moduli, fastmode, work, use_prop,
+        workA, workB,
         enable_skip_scalA, enable_skip_scalB,
         skip_scalA, skip_scalB, stream);
 }
@@ -232,6 +236,7 @@ std::vector<double> trmm(
     TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     void *const workA      = nullptr,
     void *const workB      = nullptr,
     bool enable_skip_scalA = false,
@@ -251,6 +256,7 @@ std::vector<double> trmmLt(
     TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     void *const workA      = nullptr,
     void *const workB      = nullptr,
     bool enable_skip_scalA = false,
@@ -272,6 +278,7 @@ inline std::vector<double> trmm(
     TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     void *const workA      = nullptr,
     void *const workB      = nullptr,
     bool enable_skip_scalA = false,
@@ -282,8 +289,8 @@ inline std::vector<double> trmm(
     return trmm<TA, BACKEND, TB, TC>(
         handle, side, uplo, trans, diag, m, n,
         alpha, A, lda, B, ldb, C, ldc,
-        num_moduli, fastmode,
-        work, workA, workB,
+        num_moduli, fastmode, work, use_prop,
+        workA, workB,
         enable_skip_scalA, enable_skip_scalB,
         skip_scalA, skip_scalB);
 }
@@ -301,6 +308,7 @@ inline std::vector<double> trmmLt(
     TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop = false,
     void *const workA      = nullptr,
     void *const workB      = nullptr,
     bool enable_skip_scalA = false,
@@ -312,8 +320,8 @@ inline std::vector<double> trmmLt(
     return trmmLt<TA, BACKEND, TB, TC>(
         handle, side, uplo, trans, diag, m, n,
         alpha, A, lda, B, ldb, C, ldc,
-        num_moduli, fastmode,
-        work, workA, workB,
+        num_moduli, fastmode, work, use_prop,
+        workA, workB,
         enable_skip_scalA, enable_skip_scalB,
         skip_scalA, skip_scalB, stream);
 }

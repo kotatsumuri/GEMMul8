@@ -216,7 +216,7 @@ void check_accuracy(
     CHECK_CUBLAS(cublasSetWorkspace(handle, work_blas, lwork_blas));
     CHECK_CUDA(cudaStreamSynchronize(stream));
 
-    for (auto &phi : phi_list) {
+    for (auto &phi : phi_list<T>) {
         std::vector<size_t> N_test_list;
         N_test_list = K_list;
         for (auto &n : N_test_list) {
@@ -404,7 +404,7 @@ void check_accuracy(
                                 &beta,
                                 C, ldc,
                                 num_moduli, fastmode,
-                                work_emu,
+                                work_emu, false,
                                 nullptr, nullptr,
                                 false, false,
                                 false, false);
@@ -448,7 +448,7 @@ void check_accuracy(
                                 &beta,
                                 C, ldc,
                                 num_moduli, fastmode,
-                                work_emu,
+                                work_emu, false,
                                 nullptr, nullptr,
                                 false, false,
                                 false, false);
@@ -492,7 +492,7 @@ void check_accuracy(
                                 &beta,
                                 C, ldc,
                                 num_moduli, fastmode,
-                                work_emu,
+                                work_emu, false,
                                 nullptr, nullptr,
                                 false, false,
                                 false, false,
@@ -537,7 +537,7 @@ void check_accuracy(
                                 &beta,
                                 C, ldc,
                                 num_moduli, fastmode,
-                                work_emu,
+                                work_emu, false,
                                 nullptr, nullptr,
                                 false, false,
                                 false, false,

@@ -31,6 +31,7 @@ template std::vector<double> trsmLt<TA, BE, TB>(
     TB *const, size_t,
     int, bool,
     void *const,
+    bool,
     cudaStream_t);
 
 } // namespace gemmul8

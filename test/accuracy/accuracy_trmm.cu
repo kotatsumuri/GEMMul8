@@ -151,7 +151,7 @@ void check_accuracy(
     CHECK_CUBLAS(cublasSetWorkspace(handle, work_blas, lwork_blas));
     CHECK_CUDA(cudaStreamSynchronize(stream));
 
-    for (auto &phi : phi_list) {
+    for (auto &phi : phi_list<T>) {
         std::vector<size_t> K_list;
         if (is_square) {
             K_list = std::vector<size_t>{size_t(8192)};
@@ -340,7 +340,7 @@ void check_accuracy(
                                 B, ldb,
                                 C, ldc,
                                 num_moduli, fastmode,
-                                work_emu,
+                                work_emu, false,
                                 nullptr, nullptr,
                                 false, false,
                                 false, false);
@@ -381,7 +381,7 @@ void check_accuracy(
                                 B, ldb,
                                 C, ldc,
                                 num_moduli, fastmode,
-                                work_emu,
+                                work_emu, false,
                                 nullptr, nullptr,
                                 false, false,
                                 false, false);
@@ -422,7 +422,7 @@ void check_accuracy(
                                 B, ldb,
                                 C, ldc,
                                 num_moduli, fastmode,
-                                work_emu,
+                                work_emu, false,
                                 nullptr, nullptr,
                                 false, false,
                                 false, false,
@@ -464,7 +464,7 @@ void check_accuracy(
                                 B, ldb,
                                 C, ldc,
                                 num_moduli, fastmode,
-                                work_emu,
+                                work_emu, false,
                                 nullptr, nullptr,
                                 false, false,
                                 false, false,
