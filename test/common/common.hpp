@@ -15,6 +15,8 @@
 #include <cmath>
 #include <cstdint>
 #include <cassert>
+#include <utility>
+#include <stdexcept>
 
 #include "self_hipify.hpp"
 #include "gpu_info.hpp"
@@ -78,7 +80,7 @@ inline constexpr unsigned repetitions = 1;
 inline constexpr unsigned long long seedA = 12345;
 inline constexpr unsigned long long seedB = 54321;
 
-inline std::vector<int> oz1_slice_list = {6, 7, 8, 9};
+inline std::vector<int> oz1_slice_list = {7, 11};
 
 inline std::vector<size_t> N_list   = {1024, 2048, 4096, 8192, 16384};
 template <typename T>
@@ -92,13 +94,15 @@ template <> inline constexpr char backendType<gemmul8::Backend::INT8> = 'i';
 template <typename T> struct testTraits;
 
 template <> struct testTraits<float> {
-    static constexpr unsigned NUM_MODULI_MIN = 3;
-    static constexpr unsigned NUM_MODULI_MAX = 12;
-    static constexpr char prefix             = 's';
-    static constexpr char prefix_upper       = 'S';
-    static constexpr bool is_complex         = false;
-    static constexpr bool is_double          = false;
-    using accu_t                             = DD_real;
+    static constexpr unsigned NUM_MODULI_MIN          = 6;
+    static constexpr unsigned NUM_MODULI_MAX          = 9;
+    static constexpr unsigned NUM_MODULI_MIN_accuracy = 3;
+    static constexpr unsigned NUM_MODULI_MAX_accuracy = 12;
+    static constexpr char prefix                      = 's';
+    static constexpr char prefix_upper                = 'S';
+    static constexpr bool is_complex                  = false;
+    static constexpr bool is_double                   = false;
+    using accu_t                                      = DD_real;
 
     static constexpr auto gemm   = &cublasSgemm;
     static constexpr auto symm   = &cublasSsymm;
@@ -115,13 +119,15 @@ template <> struct testTraits<float> {
 };
 
 template <> struct testTraits<double> {
-    static constexpr unsigned NUM_MODULI_MIN = 9;
-    static constexpr unsigned NUM_MODULI_MAX = 20;
-    static constexpr char prefix             = 'd';
-    static constexpr char prefix_upper       = 'D';
-    static constexpr bool is_complex         = false;
-    static constexpr bool is_double          = true;
-    using accu_t                             = DD_real;
+    static constexpr unsigned NUM_MODULI_MIN          = 12;
+    static constexpr unsigned NUM_MODULI_MAX          = 16;
+    static constexpr unsigned NUM_MODULI_MIN_accuracy = 9;
+    static constexpr unsigned NUM_MODULI_MAX_accuracy = 20;
+    static constexpr char prefix                      = 'd';
+    static constexpr char prefix_upper                = 'D';
+    static constexpr bool is_complex                  = false;
+    static constexpr bool is_double                   = true;
+    using accu_t                                      = DD_real;
 
     static constexpr auto gemm   = &cublasDgemm;
     static constexpr auto symm   = &cublasDsymm;
@@ -138,13 +144,15 @@ template <> struct testTraits<double> {
 };
 
 template <> struct testTraits<cuFloatComplex> {
-    static constexpr unsigned NUM_MODULI_MIN = 3;
-    static constexpr unsigned NUM_MODULI_MAX = 12;
-    static constexpr char prefix             = 'c';
-    static constexpr char prefix_upper       = 'C';
-    static constexpr bool is_complex         = true;
-    static constexpr bool is_double          = false;
-    using accu_t                             = DD_complex;
+    static constexpr unsigned NUM_MODULI_MIN          = 6;
+    static constexpr unsigned NUM_MODULI_MAX          = 9;
+    static constexpr unsigned NUM_MODULI_MIN_accuracy = 3;
+    static constexpr unsigned NUM_MODULI_MAX_accuracy = 12;
+    static constexpr char prefix                      = 'c';
+    static constexpr char prefix_upper                = 'C';
+    static constexpr bool is_complex                  = true;
+    static constexpr bool is_double                   = false;
+    using accu_t                                      = DD_complex;
 
     static constexpr auto gemm   = &cublasCgemm;
     static constexpr auto symm   = &cublasCsymm;
@@ -165,13 +173,15 @@ template <> struct testTraits<cuFloatComplex> {
 };
 
 template <> struct testTraits<cuDoubleComplex> {
-    static constexpr unsigned NUM_MODULI_MIN = 9;
-    static constexpr unsigned NUM_MODULI_MAX = 20;
-    static constexpr char prefix             = 'z';
-    static constexpr char prefix_upper       = 'Z';
-    static constexpr bool is_complex         = true;
-    static constexpr bool is_double          = true;
-    using accu_t                             = DD_complex;
+    static constexpr unsigned NUM_MODULI_MIN          = 12;
+    static constexpr unsigned NUM_MODULI_MAX          = 16;
+    static constexpr unsigned NUM_MODULI_MIN_accuracy = 9;
+    static constexpr unsigned NUM_MODULI_MAX_accuracy = 20;
+    static constexpr char prefix                      = 'z';
+    static constexpr char prefix_upper                = 'Z';
+    static constexpr bool is_complex                  = true;
+    static constexpr bool is_double                   = true;
+    using accu_t                                      = DD_complex;
 
     static constexpr auto gemm   = &cublasZgemm;
     static constexpr auto symm   = &cublasZsymm;
