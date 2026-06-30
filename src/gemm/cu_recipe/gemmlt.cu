@@ -37,6 +37,7 @@ template std::vector<double> gemmLt<TA, BE, TB, TC>(
     TC *const, size_t,
     int, bool,
     void *const,
+    bool,
     void *const,
     void *const,
     bool, bool, bool, bool,

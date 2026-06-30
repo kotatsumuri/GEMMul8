@@ -277,7 +277,7 @@ void check_time(
                         [&]() { return gemmul8::herk<T, backend, T>(
                                     handle, uplo, trans, n, k,
                                     &alpha, A, lda, &beta, C, ldc,
-                                    num_moduli, fastmode, work_emu,
+                                    num_moduli, fastmode, work_emu, false,
                                     nullptr, false, false); },
                         stream);
 
@@ -320,7 +320,7 @@ void check_time(
                         [&]() { return gemmul8::herk<T, backend, T>(
                                     handle, uplo, trans, n, k,
                                     &alpha, A, lda, &beta, C, ldc,
-                                    num_moduli, fastmode, work_emu,
+                                    num_moduli, fastmode, work_emu, false,
                                     nullptr, false, false); },
                         stream);
 
@@ -363,7 +363,7 @@ void check_time(
                         [&]() { return gemmul8::herkLt<T, backend, T>(
                                     handleLt, uplo, trans, n, k,
                                     &alpha, A, lda, &beta, C, ldc,
-                                    num_moduli, fastmode, work_emu,
+                                    num_moduli, fastmode, work_emu, false,
                                     nullptr, false, false, stream); },
                         stream);
 
@@ -406,7 +406,7 @@ void check_time(
                         [&]() { return gemmul8::herkLt<T, backend, T>(
                                     handleLt, uplo, trans, n, k,
                                     &alpha, A, lda, &beta, C, ldc,
-                                    num_moduli, fastmode, work_emu,
+                                    num_moduli, fastmode, work_emu, false,
                                     nullptr, false, false, stream); },
                         stream);
 

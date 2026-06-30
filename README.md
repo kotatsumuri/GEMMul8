@@ -1,3 +1,6 @@
+> **Note:** This is a research fork for the paper: S. Kawakami and D. Takahashi, "Improved Scaling for Fast Mode of Ozaki Scheme II," arXiv:2606.29129, 2026. <https://arxiv.org/abs/2606.29129>
+> See [CHANGES.md](CHANGES.md) for modifications made from the upstream repository.
+
 # GEMMul8<!-- omit in toc -->
 
 GEMMul8 (GEMMulate/ジェミュレート): GEMM emulation and its extension to BLAS-like matrix operations using INT8/FP8 matrix engines

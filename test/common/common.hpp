@@ -82,8 +82,11 @@ inline constexpr unsigned long long seedB = 54321;
 
 inline std::vector<int> oz1_slice_list = {7, 11};
 
-inline std::vector<size_t> N_list   = {1024, 2048, 4096, 8192, 16384, 32768, 65536};
-inline std::vector<double> phi_list = {-1.0, 0.0, 0.5, 1.0, 2.0, 4.0};
+inline std::vector<size_t> N_list   = {1024, 2048, 4096, 8192, 16384};
+template <typename T>
+inline std::vector<double> phi_list = {0.5, 1.0, 2.0, 3.0, 4.0};
+template <>
+inline std::vector<double> phi_list<float> = {0.0, 0.5, 1.0, 1.5};
 
 template <gemmul8::Backend backend> inline constexpr char backendType = 'f';
 template <> inline constexpr char backendType<gemmul8::Backend::INT8> = 'i';

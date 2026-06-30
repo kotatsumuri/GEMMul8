@@ -15,7 +15,7 @@ std::vector<double> symm_core(
     const TFull *const Full, size_t ldFull,
     const TC *beta,
     TC *const C, size_t ldc,
-    bool fastmode,
+    bool fastmode, bool use_prop,
     void *const work, void *const workSym, void *const workFull,
     bool enable_skip_scalSym, bool enable_skip_scalFull,
     bool skip_scalSym, bool skip_scalFull,
@@ -76,7 +76,7 @@ std::vector<double> symm_core(
                                   STRUCT_A, STRUCT_B, UPLO_A, UPLO_B, DIAG_A, DIAG_B>(
                 handle, op_A, op_B, m, n, k,
                 alpha, A, lda, B, ldb, beta, C, ldc,
-                fastmode, work, workA, workB,
+                fastmode, use_prop, work, workA, workB,
                 enable_skip_scalA, enable_skip_scalB,
                 skip_scalA, skip_scalB, stream);
         } else {
@@ -85,7 +85,7 @@ std::vector<double> symm_core(
                                   STRUCT_A, STRUCT_B, UPLO_A, UPLO_B, DIAG_A, DIAG_B>(
                 handle, op_A, op_B, m, n, k,
                 alpha, A, lda, B, ldb, beta, C, ldc,
-                fastmode, work, workA, workB,
+                fastmode, use_prop, work, workA, workB,
                 enable_skip_scalA, enable_skip_scalB,
                 skip_scalA, skip_scalB, stream);
         }
@@ -136,7 +136,7 @@ std::vector<double> symm_core(
                                   STRUCT_A, STRUCT_B, UPLO_A, UPLO_B, DIAG_A, DIAG_B>(
                 handle, op_A, op_B, m, n, k,
                 alpha, A, lda, B, ldb, beta, C, ldc,
-                fastmode, work, workA, workB,
+                fastmode, use_prop, work, workA, workB,
                 enable_skip_scalA, enable_skip_scalB,
                 skip_scalA, skip_scalB, stream);
         } else {
@@ -145,7 +145,7 @@ std::vector<double> symm_core(
                                   STRUCT_A, STRUCT_B, UPLO_A, UPLO_B, DIAG_A, DIAG_B>(
                 handle, op_A, op_B, m, n, k,
                 alpha, A, lda, B, ldb, beta, C, ldc,
-                fastmode, work, workA, workB,
+                fastmode, use_prop, work, workA, workB,
                 enable_skip_scalA, enable_skip_scalB,
                 skip_scalA, skip_scalB, stream);
         }

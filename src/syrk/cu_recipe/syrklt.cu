@@ -29,6 +29,7 @@ template std::vector<double> syrkLt<TA, BE, TC>(
     const TC *, TC *const, size_t,
     int, bool,
     void *const,
+    bool,
     void *const,
     bool, bool,
     cudaStream_t);

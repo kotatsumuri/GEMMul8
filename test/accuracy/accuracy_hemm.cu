@@ -140,7 +140,7 @@ void check_accuracy(
     CHECK_CUBLAS(cublasSetWorkspace(handle, work_blas, lwork_blas));
     CHECK_CUDA(cudaStreamSynchronize(stream));
 
-    for (auto &phi : phi_list) {
+    for (auto &phi : phi_list<T>) {
         std::vector<size_t> K_list;
         if (is_square) {
             K_list = std::vector<size_t>{size_t(8192)};
@@ -393,7 +393,7 @@ void check_accuracy(
                             gemmul8::hemmLt<T, backend, T, T>(
                                 handleLt, side, uplo, m, n,
                                 &alpha, A, lda, B, ldb, &beta, C, ldc,
-                                num_moduli, fastmode, work_emu,
+                                num_moduli, fastmode, work_emu, false,
                                 nullptr, nullptr, false, false, false, false, stream);
                         },
                         m, n, C, ldc, C_hi, ldc, stream);
@@ -427,7 +427,7 @@ void check_accuracy(
                             gemmul8::hemmLt<T, backend, T, T>(
                                 handleLt, side, uplo, m, n,
                                 &alpha, A, lda, B, ldb, &beta, C, ldc,
-                                num_moduli, fastmode, work_emu,
+                                num_moduli, fastmode, work_emu, false,
                                 nullptr, nullptr, false, false, false, false, stream);
                         },
                         m, n, C, ldc, C_hi, ldc, stream);

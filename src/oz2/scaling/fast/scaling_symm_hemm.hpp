@@ -9,7 +9,7 @@ namespace gemmul8::scaling::fast {
 
 template <typename T, Backend BACKEND, unsigned NUM_MODULI,
           cublasFillMode_t UPLO, bool HERM,
-          bool STORE_TRANSPOSE = false>
+          bool STORE_TRANSPOSE = false, bool USE_PROP = false>
 void scaling_symm_hemm_launch(
     const cudaStream_t stream,
     const unsigned n,
@@ -33,7 +33,7 @@ void scaling_symm_hemm_launch(
     calc_stat_sym_rowwise_launch<T, UPLO, HERM>(
         stream, n, A, lda, partial_amax, partial_sum, amaxA, sumA);
 
-    calc_sft_sym_colwise<T, BACKEND, NUM_MODULI, UPLO>
+    calc_sft_sym_colwise<T, BACKEND, NUM_MODULI, UPLO, USE_PROP>
         <<<n, threads_fast, 0, stream>>>(
             n, A, lda, sftA, amaxA, sumA);
 
@@ -49,7 +49,8 @@ void scaling_symm_hemm_launch(
     }
 }
 
-template <typename T, Backend BACKEND, unsigned NUM_MODULI, cublasFillMode_t UPLO_A>
+template <typename T, Backend BACKEND, unsigned NUM_MODULI,
+          cublasFillMode_t UPLO_A, bool USE_PROP = false>
 void scaling_symm(
     const cudaStream_t stream,
     const unsigned n,
@@ -61,12 +62,12 @@ void scaling_symm(
     static_assert(UPLO_A == CUBLAS_FILL_MODE_UPPER || UPLO_A == CUBLAS_FILL_MODE_LOWER,
                   "scaling_symm requires UPLO = UPPER or LOWER.");
 
-    scaling_symm_hemm_launch<T, BACKEND, NUM_MODULI, UPLO_A, false>(
+    scaling_symm_hemm_launch<T, BACKEND, NUM_MODULI, UPLO_A, false, false, USE_PROP>(
         stream, n, A, lda, A_lo, lda_lo, incA_lo, sftA);
 }
 
 template <typename T, Backend BACKEND, unsigned NUM_MODULI, cublasFillMode_t UPLO_A,
-          bool STORE_TRANSPOSE>
+          bool STORE_TRANSPOSE, bool USE_PROP = false>
 void scaling_hemm(
     const cudaStream_t stream,
     const unsigned n,
@@ -78,7 +79,7 @@ void scaling_hemm(
     static_assert(UPLO_A == CUBLAS_FILL_MODE_UPPER || UPLO_A == CUBLAS_FILL_MODE_LOWER,
                   "scaling_hemm requires UPLO = UPPER or LOWER.");
 
-    scaling_symm_hemm_launch<T, BACKEND, NUM_MODULI, UPLO_A, true, STORE_TRANSPOSE>(
+    scaling_symm_hemm_launch<T, BACKEND, NUM_MODULI, UPLO_A, true, STORE_TRANSPOSE, USE_PROP>(
         stream, n, A, lda, A_lo, lda_lo, incA_lo, sftA);
 }
 

@@ -284,7 +284,7 @@ void check_time(
                         [&]() { return gemmul8::her2k<T, backend, T, T>(
                                     handle, uplo, trans, n, k,
                                     &alpha, A, lda, B, ldb, &beta, C, ldc,
-                                    num_moduli, fastmode, work_emu,
+                                    num_moduli, fastmode, work_emu, false,
                                     nullptr, nullptr, false, false, false, false); },
                         stream);
 
@@ -327,7 +327,7 @@ void check_time(
                         [&]() { return gemmul8::her2k<T, backend, T, T>(
                                     handle, uplo, trans, n, k,
                                     &alpha, A, lda, B, ldb, &beta, C, ldc,
-                                    num_moduli, fastmode, work_emu,
+                                    num_moduli, fastmode, work_emu, false,
                                     nullptr, nullptr, false, false, false, false); },
                         stream);
 
@@ -370,7 +370,7 @@ void check_time(
                         [&]() { return gemmul8::her2kLt<T, backend, T, T>(
                                     handleLt, uplo, trans, n, k,
                                     &alpha, A, lda, B, ldb, &beta, C, ldc,
-                                    num_moduli, fastmode, work_emu,
+                                    num_moduli, fastmode, work_emu, false,
                                     nullptr, nullptr, false, false, false, false, stream); },
                         stream);
 
@@ -413,7 +413,7 @@ void check_time(
                         [&]() { return gemmul8::her2kLt<T, backend, T, T>(
                                     handleLt, uplo, trans, n, k,
                                     &alpha, A, lda, B, ldb, &beta, C, ldc,
-                                    num_moduli, fastmode, work_emu,
+                                    num_moduli, fastmode, work_emu, false,
                                     nullptr, nullptr, false, false, false, false, stream); },
                         stream);
 

@@ -24,13 +24,20 @@ inline constexpr cublasFillMode_t UPLO = GEMMUL8_INST_FILLMODE;
 static_assert(UPLO == CUBLAS_FILL_MODE_UPPER || UPLO == CUBLAS_FILL_MODE_LOWER,
               "UPLO must be CUBLAS_FILL_MODE_UPPER or CUBLAS_FILL_MODE_LOWER.");
 
-#define INSTANTIATE_THIS(NM)                                         \
-    template void scaling_symm<T, BE, NM, UPLO>(                     \
-        const cudaStream_t,                                          \
-        const unsigned,                                              \
-        const T *const, const size_t,                                \
-        common::matptr_t<common::low_t<BE>, common::isComplex<T>> &, \
-        const size_t, const size_t,                                  \
+#define INSTANTIATE_THIS(NM)                                              \
+    template void scaling_symm<T, BE, NM, UPLO, true>(                   \
+        const cudaStream_t,                                               \
+        const unsigned,                                                   \
+        const T *const, const size_t,                                     \
+        common::matptr_t<common::low_t<BE>, common::isComplex<T>> &,      \
+        const size_t, const size_t,                                       \
+        int16_t *const);                                                  \
+    template void scaling_symm<T, BE, NM, UPLO, false>(                  \
+        const cudaStream_t,                                               \
+        const unsigned,                                                   \
+        const T *const, const size_t,                                     \
+        common::matptr_t<common::low_t<BE>, common::isComplex<T>> &,      \
+        const size_t, const size_t,                                       \
         int16_t *const);
 
 INSTANTIATE_THIS(2U)

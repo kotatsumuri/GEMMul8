@@ -149,7 +149,6 @@ void check_time(
     constexpr bool use_ozaki1 = bool(avail_Ozaki1) && isDouble;
     constexpr bool use_bf16x9 = bool(avail_BF16x9) && isSingle;
 
-    const double phi              = -1.0;
     const T alpha                 = testTraits<T>::one();
     const T beta                  = testTraits<T>::zero();
     const unsigned num_moduli_min = testTraits<T>::NUM_MODULI_MIN;
@@ -169,309 +168,397 @@ void check_time(
         }
     };
 
-    for (auto &m : N_list) {
-        size_t n = m;
-        std::vector<size_t> K_list;
-        if (is_square) {
-            K_list = std::vector<size_t>{m};
-        } else {
-            K_list = N_list;
-        }
-        for (auto &k : K_list) {
-
-            const int64_t mi = static_cast<int64_t>(m);
-            const int64_t ni = static_cast<int64_t>(n);
-            const int64_t ki = static_cast<int64_t>(k);
-
-            T *A            = nullptr;
-            T *B            = nullptr;
-            T *C            = nullptr;
-            void *work_emu  = nullptr;
-            void *work_blas = nullptr;
-
-            bool run_oz2_i8 = run_Ozaki2_I8;
-            bool run_oz2_f8 = run_Ozaki2_F8;
-            bool run_oz1_i8 = run_Ozaki1_I8 && use_ozaki1;
-
-            const double comp_cost = getFuncCost<func>(m, n, k, testTraits<T>::is_complex);
-
-            const size_t rowsA = (transa == CUBLAS_OP_N) ? m : k;
-            const size_t colsA = (transa == CUBLAS_OP_N) ? k : m;
-            const size_t rowsB = (transb == CUBLAS_OP_N) ? k : n;
-            const size_t colsB = (transb == CUBLAS_OP_N) ? n : k;
-
-            const size_t lda = rowsA;
-            const size_t ldb = rowsB;
-            const size_t ldc = m;
-
-            const size_t size_A = rowsA * colsA * sizeof(T);
-            const size_t size_B = rowsB * colsB * sizeof(T);
-            const size_t size_C = m * n * sizeof(T);
-
-            constexpr size_t lwork_blas       = size_t(32) << 20;  // 32 MiB
-            constexpr size_t safety_margin    = size_t(256) << 20; // 256 MiB
-            constexpr size_t alignment_margin = size_t(1) << 20;   // 1 MiB
-            size_t lwork_ABC                  = lwork_blas + size_A + size_B + size_C;
-
-            size_t free_bytes  = 0;
-            size_t total_bytes = 0;
-            CHECK_CUDA(cudaStreamSynchronize(stream));
-            CHECK_CUDA(cudaMemGetInfo(&free_bytes, &total_bytes));
-
-            const size_t lwork_total = lwork_ABC + safety_margin + alignment_margin;
-            bool alloc_ok            = (lwork_total <= free_bytes);
-            CHECK_CUDA(cudaStreamSynchronize(stream));
-            if (alloc_ok) alloc_ok = alloc_ok && (cudaMallocAsync(reinterpret_cast<void **>(&A), size_A, stream) == cudaSuccess);
-            CHECK_CUDA(cudaStreamSynchronize(stream));
-            if (alloc_ok) alloc_ok = alloc_ok && (cudaMallocAsync(reinterpret_cast<void **>(&B), size_B, stream) == cudaSuccess);
-            CHECK_CUDA(cudaStreamSynchronize(stream));
-            if (alloc_ok) alloc_ok = alloc_ok && (cudaMallocAsync(reinterpret_cast<void **>(&C), size_C, stream) == cudaSuccess);
-            CHECK_CUDA(cudaStreamSynchronize(stream));
-            if (alloc_ok) alloc_ok = alloc_ok && (cudaMallocAsync(&work_blas, lwork_blas, stream) == cudaSuccess);
-            CHECK_CUDA(cudaStreamSynchronize(stream));
-
-            if (!alloc_ok) {
-                free_async_if_needed(A, stream);
-                free_async_if_needed(B, stream);
-                free_async_if_needed(C, stream);
-                free_async_if_needed_void(work_blas, stream);
+    for (auto& phi : phi_list<T>) {
+        for (auto &m : N_list) {
+            size_t n = m;
+            std::vector<size_t> K_list;
+            if (is_square) {
+                K_list = std::vector<size_t>{m};
+            } else {
+                K_list = N_list;
+            }
+            for (auto &k : K_list) {
+    
+                const int64_t mi = static_cast<int64_t>(m);
+                const int64_t ni = static_cast<int64_t>(n);
+                const int64_t ki = static_cast<int64_t>(k);
+    
+                T *A            = nullptr;
+                T *B            = nullptr;
+                T *C            = nullptr;
+                void *work_emu  = nullptr;
+                void *work_blas = nullptr;
+    
+                bool run_oz2_i8 = run_Ozaki2_I8;
+                bool run_oz2_f8 = run_Ozaki2_F8;
+                bool run_oz1_i8 = run_Ozaki1_I8 && use_ozaki1;
+    
+                const double comp_cost = getFuncCost<func>(m, n, k, testTraits<T>::is_complex);
+    
+                const size_t rowsA = (transa == CUBLAS_OP_N) ? m : k;
+                const size_t colsA = (transa == CUBLAS_OP_N) ? k : m;
+                const size_t rowsB = (transb == CUBLAS_OP_N) ? k : n;
+                const size_t colsB = (transb == CUBLAS_OP_N) ? n : k;
+    
+                const size_t lda = rowsA;
+                const size_t ldb = rowsB;
+                const size_t ldc = m;
+    
+                const size_t size_A = rowsA * colsA * sizeof(T);
+                const size_t size_B = rowsB * colsB * sizeof(T);
+                const size_t size_C = m * n * sizeof(T);
+    
+                constexpr size_t lwork_blas       = size_t(32) << 20;  // 32 MiB
+                constexpr size_t safety_margin    = size_t(256) << 20; // 256 MiB
+                constexpr size_t alignment_margin = size_t(1) << 20;   // 1 MiB
+                size_t lwork_ABC                  = lwork_blas + size_A + size_B + size_C;
+    
+                size_t free_bytes  = 0;
+                size_t total_bytes = 0;
                 CHECK_CUDA(cudaStreamSynchronize(stream));
-                continue;
-            }
-
-            CHECK_CUBLAS(cublasSetWorkspace(handle, work_blas, lwork_blas));
-            CHECK_CUDA(cudaStreamSynchronize(stream));
-
-            // test matrices
-            makemat::randmat<T>(rowsA, colsA, A, phi, seedA, stream);
-            makemat::randmat<T>(rowsB, colsB, B, phi, seedB, stream);
-
-            bool run_native = false;
-
-            //-------------------------------
-            // fast mode int8
-            //-------------------------------
-            if (run_oz2_i8) {
-                for (unsigned num_moduli = num_moduli_min; num_moduli <= num_moduli_max; ++num_moduli) {
-
-                    const size_t lwork_gemmul8_i8 = gemmul8::workSize<testTraits<T>::is_complex, gemmul8::Backend::INT8, func>(m, n, k, num_moduli);
-                    bool alloc_ok                 = (lwork_total + lwork_gemmul8_i8 <= free_bytes);
-                    if (alloc_ok) alloc_ok = alloc_ok && (cudaMallocAsync(&work_emu, lwork_gemmul8_i8, stream) == cudaSuccess);
+                CHECK_CUDA(cudaMemGetInfo(&free_bytes, &total_bytes));
+    
+                const size_t lwork_total = lwork_ABC + safety_margin + alignment_margin;
+                bool alloc_ok            = (lwork_total <= free_bytes);
+                CHECK_CUDA(cudaStreamSynchronize(stream));
+                if (alloc_ok) alloc_ok = alloc_ok && (cudaMallocAsync(reinterpret_cast<void **>(&A), size_A, stream) == cudaSuccess);
+                CHECK_CUDA(cudaStreamSynchronize(stream));
+                if (alloc_ok) alloc_ok = alloc_ok && (cudaMallocAsync(reinterpret_cast<void **>(&B), size_B, stream) == cudaSuccess);
+                CHECK_CUDA(cudaStreamSynchronize(stream));
+                if (alloc_ok) alloc_ok = alloc_ok && (cudaMallocAsync(reinterpret_cast<void **>(&C), size_C, stream) == cudaSuccess);
+                CHECK_CUDA(cudaStreamSynchronize(stream));
+                if (alloc_ok) alloc_ok = alloc_ok && (cudaMallocAsync(&work_blas, lwork_blas, stream) == cudaSuccess);
+                CHECK_CUDA(cudaStreamSynchronize(stream));
+    
+                if (!alloc_ok) {
+                    free_async_if_needed(A, stream);
+                    free_async_if_needed(B, stream);
+                    free_async_if_needed(C, stream);
+                    free_async_if_needed_void(work_blas, stream);
                     CHECK_CUDA(cudaStreamSynchronize(stream));
-                    if (!alloc_ok) {
-                        free_async_if_needed_void(work_emu, stream);
-                        break;
-                    }
-
-                    run_native = true;
-
-                    const std::string funcname =
-                        std::to_string(phi) + "," +
-                        std::to_string(m) + "," +
-                        std::to_string(n) + "," +
-                        std::to_string(k) + "," +
-                        std::string("OS2-i8-fast-") + std::to_string(num_moduli);
-
-                    constexpr bool isOzaki2            = true;
-                    constexpr bool fastmode            = true;
-                    constexpr gemmul8::Backend backend = gemmul8::Backend::INT8;
-
-                    evaluate_time<isOzaki2>(
-                        outFile,
-                        comp_cost,
-                        funcname,
-                        [&]() { return gemmul8::gemm<T, backend, T, T>(
-                                    handle, transa, transb, m, n, k,
-                                    &alpha,
-                                    A, lda,
-                                    B, ldb,
-                                    &beta,
-                                    C, ldc,
-                                    num_moduli, fastmode, work_emu); },
-                        stream);
-
-                    CHECK_CUDA(cudaStreamSynchronize(stream));
-                    free_async_if_needed_void(work_emu, stream);
+                    continue;
                 }
-            }
-
-            //-------------------------------
-            // accu mode int8
-            //-------------------------------
-            if (run_oz2_i8) {
-                for (unsigned num_moduli = num_moduli_min; num_moduli <= num_moduli_max; ++num_moduli) {
-
-                    const size_t lwork_gemmul8_i8 = gemmul8::workSize<testTraits<T>::is_complex, gemmul8::Backend::INT8, func>(m, n, k, num_moduli);
-                    bool alloc_ok                 = (lwork_total + lwork_gemmul8_i8 <= free_bytes);
-                    if (alloc_ok) alloc_ok = alloc_ok && (cudaMallocAsync(&work_emu, lwork_gemmul8_i8, stream) == cudaSuccess);
-                    CHECK_CUDA(cudaStreamSynchronize(stream));
-                    if (!alloc_ok) {
+    
+                CHECK_CUBLAS(cublasSetWorkspace(handle, work_blas, lwork_blas));
+                CHECK_CUDA(cudaStreamSynchronize(stream));
+    
+                // test matrices
+                makemat::randmat<T>(rowsA, colsA, A, phi, seedA, stream);
+                makemat::randmat<T>(rowsB, colsB, B, phi, seedB, stream);
+    
+                bool run_native = false;
+    
+                //-------------------------------
+                // fast mode int8
+                //-------------------------------
+                if (run_oz2_i8) {
+                    for (unsigned num_moduli = num_moduli_min; num_moduli <= num_moduli_max; ++num_moduli) {
+    
+                        const size_t lwork_gemmul8_i8 = gemmul8::workSize<testTraits<T>::is_complex, gemmul8::Backend::INT8, func>(m, n, k, num_moduli);
+                        bool alloc_ok                 = (lwork_total + lwork_gemmul8_i8 <= free_bytes);
+                        if (alloc_ok) alloc_ok = alloc_ok && (cudaMallocAsync(&work_emu, lwork_gemmul8_i8, stream) == cudaSuccess);
+                        CHECK_CUDA(cudaStreamSynchronize(stream));
+                        if (!alloc_ok) {
+                            free_async_if_needed_void(work_emu, stream);
+                            break;
+                        }
+    
+                        run_native = true;
+    
+                        const std::string funcname =
+                            std::to_string(phi) + "," +
+                            std::to_string(m) + "," +
+                            std::to_string(n) + "," +
+                            std::to_string(k) + "," +
+                            std::string("OS2-i8-fast-") + std::to_string(num_moduli);
+    
+                        constexpr bool isOzaki2            = true;
+                        constexpr bool fastmode            = true;
+                        constexpr gemmul8::Backend backend = gemmul8::Backend::INT8;
+    
+                        evaluate_time<isOzaki2>(
+                            outFile,
+                            comp_cost,
+                            funcname,
+                            [&]() { return gemmul8::gemm<T, backend, T, T>(
+                                        handle, transa, transb, m, n, k,
+                                        &alpha,
+                                        A, lda,
+                                        B, ldb,
+                                        &beta,
+                                        C, ldc,
+                                        num_moduli, fastmode, work_emu); },
+                            stream);
+    
+                        CHECK_CUDA(cudaStreamSynchronize(stream));
                         free_async_if_needed_void(work_emu, stream);
-                        break;
                     }
-
-                    run_native = true;
-
-                    const std::string funcname =
-                        std::to_string(phi) + "," +
-                        std::to_string(m) + "," +
-                        std::to_string(n) + "," +
-                        std::to_string(k) + "," +
-                        std::string("OS2-i8-accu-") + std::to_string(num_moduli);
-
-                    constexpr bool isOzaki2            = true;
-                    constexpr bool fastmode            = false;
-                    constexpr gemmul8::Backend backend = gemmul8::Backend::INT8;
-
-                    evaluate_time<isOzaki2>(
-                        outFile,
-                        comp_cost,
-                        funcname,
-                        [&]() { return gemmul8::gemm<T, backend, T, T>(
-                                    handle, transa, transb, m, n, k,
-                                    &alpha,
-                                    A, lda,
-                                    B, ldb,
-                                    &beta,
-                                    C, ldc,
-                                    num_moduli, fastmode, work_emu); },
-                        stream);
-
-                    CHECK_CUDA(cudaStreamSynchronize(stream));
-                    free_async_if_needed_void(work_emu, stream);
                 }
-            }
-
-            //-------------------------------
-            // fast mode fp8
-            //-------------------------------
-            if (run_oz2_f8) {
-                for (unsigned num_moduli = num_moduli_min; num_moduli <= num_moduli_max; ++num_moduli) {
-
-                    const size_t lwork_gemmul8_f8 = gemmul8::workSize<testTraits<T>::is_complex, gemmul8::Backend::FP8, func>(m, n, k, num_moduli);
-                    bool alloc_ok                 = (lwork_total + lwork_gemmul8_f8 <= free_bytes);
-                    if (alloc_ok) alloc_ok = alloc_ok && (cudaMallocAsync(&work_emu, lwork_gemmul8_f8, stream) == cudaSuccess);
-                    CHECK_CUDA(cudaStreamSynchronize(stream));
-                    if (!alloc_ok) {
+    
+                //-------------------------------
+                // fast mode int8 proposed
+                //-------------------------------
+                if (run_oz2_i8) {
+                    for (unsigned num_moduli = num_moduli_min; num_moduli <= num_moduli_max; ++num_moduli) {
+    
+                        const size_t lwork_gemmul8_i8 = gemmul8::workSize<testTraits<T>::is_complex, gemmul8::Backend::INT8, func>(m, n, k, num_moduli);
+                        bool alloc_ok                 = (lwork_total + lwork_gemmul8_i8 <= free_bytes);
+                        if (alloc_ok) alloc_ok = alloc_ok && (cudaMallocAsync(&work_emu, lwork_gemmul8_i8, stream) == cudaSuccess);
+                        CHECK_CUDA(cudaStreamSynchronize(stream));
+                        if (!alloc_ok) {
+                            free_async_if_needed_void(work_emu, stream);
+                            break;
+                        }
+    
+                        run_native = true;
+    
+                        const std::string funcname =
+                            std::to_string(phi) + "," +
+                            std::to_string(m) + "," +
+                            std::to_string(n) + "," +
+                            std::to_string(k) + "," +
+                            std::string("OS2-i8-prop") + std::to_string(num_moduli);
+    
+                        constexpr bool isOzaki2            = true;
+                        constexpr bool fastmode            = true;
+                        constexpr gemmul8::Backend backend = gemmul8::Backend::INT8;
+    
+                        evaluate_time<isOzaki2>(
+                            outFile,
+                            comp_cost,
+                            funcname,
+                            [&]() { return gemmul8::gemm<T, backend, T, T>(
+                                        handle, transa, transb, m, n, k,
+                                        &alpha,
+                                        A, lda,
+                                        B, ldb,
+                                        &beta,
+                                        C, ldc,
+                                        num_moduli, fastmode, work_emu, true); },
+                            stream);
+    
+                        CHECK_CUDA(cudaStreamSynchronize(stream));
                         free_async_if_needed_void(work_emu, stream);
-                        break;
                     }
-
-                    run_native = true;
-
-                    const std::string funcname =
-                        std::to_string(phi) + "," +
-                        std::to_string(m) + "," +
-                        std::to_string(n) + "," +
-                        std::to_string(k) + "," +
-                        std::string("OS2-f8-fast-") + std::to_string(num_moduli);
-
-                    constexpr bool isOzaki2            = true;
-                    constexpr bool fastmode            = true;
-                    constexpr gemmul8::Backend backend = gemmul8::Backend::FP8;
-
-                    evaluate_time<isOzaki2>(
-                        outFile,
-                        comp_cost,
-                        funcname,
-                        [&]() { return gemmul8::gemmLt<T, backend, T, T>(
-                                    handleLt, transa, transb, m, n, k,
-                                    &alpha,
-                                    A, lda,
-                                    B, ldb,
-                                    &beta,
-                                    C, ldc,
-                                    num_moduli, fastmode, work_emu,
-                                    nullptr, nullptr, false, false, false, false, stream); },
-                        stream);
-
-                    CHECK_CUDA(cudaStreamSynchronize(stream));
-                    free_async_if_needed_void(work_emu, stream);
                 }
-            }
-
-            //-------------------------------
-            // accu mode fp8
-            //-------------------------------
-            if (run_oz2_f8) {
-                for (unsigned num_moduli = num_moduli_min; num_moduli <= num_moduli_max; ++num_moduli) {
-
-                    const size_t lwork_gemmul8_f8 = gemmul8::workSize<testTraits<T>::is_complex, gemmul8::Backend::FP8, func>(m, n, k, num_moduli);
-                    bool alloc_ok                 = (lwork_total + lwork_gemmul8_f8 <= free_bytes);
-                    if (alloc_ok) alloc_ok = alloc_ok && (cudaMallocAsync(&work_emu, lwork_gemmul8_f8, stream) == cudaSuccess);
-                    CHECK_CUDA(cudaStreamSynchronize(stream));
-                    if (!alloc_ok) {
+    
+                //-------------------------------
+                // accu mode int8
+                //-------------------------------
+                if (run_oz2_i8) {
+                    for (unsigned num_moduli = num_moduli_min; num_moduli <= num_moduli_max; ++num_moduli) {
+    
+                        const size_t lwork_gemmul8_i8 = gemmul8::workSize<testTraits<T>::is_complex, gemmul8::Backend::INT8, func>(m, n, k, num_moduli);
+                        bool alloc_ok                 = (lwork_total + lwork_gemmul8_i8 <= free_bytes);
+                        if (alloc_ok) alloc_ok = alloc_ok && (cudaMallocAsync(&work_emu, lwork_gemmul8_i8, stream) == cudaSuccess);
+                        CHECK_CUDA(cudaStreamSynchronize(stream));
+                        if (!alloc_ok) {
+                            free_async_if_needed_void(work_emu, stream);
+                            break;
+                        }
+    
+                        run_native = true;
+    
+                        const std::string funcname =
+                            std::to_string(phi) + "," +
+                            std::to_string(m) + "," +
+                            std::to_string(n) + "," +
+                            std::to_string(k) + "," +
+                            std::string("OS2-i8-accu-") + std::to_string(num_moduli);
+    
+                        constexpr bool isOzaki2            = true;
+                        constexpr bool fastmode            = false;
+                        constexpr gemmul8::Backend backend = gemmul8::Backend::INT8;
+    
+                        evaluate_time<isOzaki2>(
+                            outFile,
+                            comp_cost,
+                            funcname,
+                            [&]() { return gemmul8::gemm<T, backend, T, T>(
+                                        handle, transa, transb, m, n, k,
+                                        &alpha,
+                                        A, lda,
+                                        B, ldb,
+                                        &beta,
+                                        C, ldc,
+                                        num_moduli, fastmode, work_emu); },
+                            stream);
+    
+                        CHECK_CUDA(cudaStreamSynchronize(stream));
                         free_async_if_needed_void(work_emu, stream);
-                        break;
                     }
-
-                    run_native = true;
-
-                    const std::string funcname =
-                        std::to_string(phi) + "," +
-                        std::to_string(m) + "," +
-                        std::to_string(n) + "," +
-                        std::to_string(k) + "," +
-                        std::string("OS2-f8-accu-") + std::to_string(num_moduli);
-
-                    constexpr bool isOzaki2            = true;
-                    constexpr bool fastmode            = false;
-                    constexpr gemmul8::Backend backend = gemmul8::Backend::FP8;
-
-                    evaluate_time<isOzaki2>(
-                        outFile,
-                        comp_cost,
-                        funcname,
-                        [&]() { return gemmul8::gemmLt<T, backend, T, T>(
-                                    handleLt, transa, transb, m, n, k,
-                                    &alpha,
-                                    A, lda,
-                                    B, ldb,
-                                    &beta,
-                                    C, ldc,
-                                    num_moduli, fastmode, work_emu,
-                                    nullptr, nullptr, false, false, false, false, stream); },
-                        stream);
-
-                    CHECK_CUDA(cudaStreamSynchronize(stream));
-                    free_async_if_needed_void(work_emu, stream);
                 }
-            }
-
-            //-------------------------------
-            // cuBLAS Ozaki-I
-            //-------------------------------
-#if avail_Ozaki1
-            if (run_oz1_i8) {
-                for (auto &num_slice : oz1_slice_list) {
-
-                    int mantissaBitCount      = num_slice * 8 - 1;
-                    const size_t lwork_ozaki1 = ozaki1::workSize(m, n, k, 1, testTraits<T>::is_complex, mantissaBitCount);
-                    bool alloc_ok             = (lwork_total + lwork_ozaki1 <= free_bytes);
-                    if (alloc_ok) alloc_ok = alloc_ok && (cudaMallocAsync(&work_emu, lwork_ozaki1, stream) == cudaSuccess);
-                    CHECK_CUDA(cudaStreamSynchronize(stream));
-                    if (!alloc_ok) {
+    
+                //-------------------------------
+                // fast mode fp8
+                //-------------------------------
+                if (run_oz2_f8) {
+                    for (unsigned num_moduli = num_moduli_min; num_moduli <= num_moduli_max; ++num_moduli) {
+    
+                        const size_t lwork_gemmul8_f8 = gemmul8::workSize<testTraits<T>::is_complex, gemmul8::Backend::FP8, func>(m, n, k, num_moduli);
+                        bool alloc_ok                 = (lwork_total + lwork_gemmul8_f8 <= free_bytes);
+                        if (alloc_ok) alloc_ok = alloc_ok && (cudaMallocAsync(&work_emu, lwork_gemmul8_f8, stream) == cudaSuccess);
+                        CHECK_CUDA(cudaStreamSynchronize(stream));
+                        if (!alloc_ok) {
+                            free_async_if_needed_void(work_emu, stream);
+                            break;
+                        }
+    
+                        run_native = true;
+    
+                        const std::string funcname =
+                            std::to_string(phi) + "," +
+                            std::to_string(m) + "," +
+                            std::to_string(n) + "," +
+                            std::to_string(k) + "," +
+                            std::string("OS2-f8-fast-") + std::to_string(num_moduli);
+    
+                        constexpr bool isOzaki2            = true;
+                        constexpr bool fastmode            = true;
+                        constexpr gemmul8::Backend backend = gemmul8::Backend::FP8;
+    
+                        evaluate_time<isOzaki2>(
+                            outFile,
+                            comp_cost,
+                            funcname,
+                            [&]() { return gemmul8::gemmLt<T, backend, T, T>(
+                                        handleLt, transa, transb, m, n, k,
+                                        &alpha,
+                                        A, lda,
+                                        B, ldb,
+                                        &beta,
+                                        C, ldc,
+                                        num_moduli, fastmode, work_emu, false,
+                                        nullptr, nullptr, false, false, false, false, stream); },
+                            stream);
+    
+                        CHECK_CUDA(cudaStreamSynchronize(stream));
                         free_async_if_needed_void(work_emu, stream);
-                        break;
                     }
-
+                }
+    
+                //-------------------------------
+                // accu mode fp8
+                //-------------------------------
+                if (run_oz2_f8) {
+                    for (unsigned num_moduli = num_moduli_min; num_moduli <= num_moduli_max; ++num_moduli) {
+    
+                        const size_t lwork_gemmul8_f8 = gemmul8::workSize<testTraits<T>::is_complex, gemmul8::Backend::FP8, func>(m, n, k, num_moduli);
+                        bool alloc_ok                 = (lwork_total + lwork_gemmul8_f8 <= free_bytes);
+                        if (alloc_ok) alloc_ok = alloc_ok && (cudaMallocAsync(&work_emu, lwork_gemmul8_f8, stream) == cudaSuccess);
+                        CHECK_CUDA(cudaStreamSynchronize(stream));
+                        if (!alloc_ok) {
+                            free_async_if_needed_void(work_emu, stream);
+                            break;
+                        }
+    
+                        run_native = true;
+    
+                        const std::string funcname =
+                            std::to_string(phi) + "," +
+                            std::to_string(m) + "," +
+                            std::to_string(n) + "," +
+                            std::to_string(k) + "," +
+                            std::string("OS2-f8-accu-") + std::to_string(num_moduli);
+    
+                        constexpr bool isOzaki2            = true;
+                        constexpr bool fastmode            = false;
+                        constexpr gemmul8::Backend backend = gemmul8::Backend::FP8;
+    
+                        evaluate_time<isOzaki2>(
+                            outFile,
+                            comp_cost,
+                            funcname,
+                            [&]() { return gemmul8::gemmLt<T, backend, T, T>(
+                                        handleLt, transa, transb, m, n, k,
+                                        &alpha,
+                                        A, lda,
+                                        B, ldb,
+                                        &beta,
+                                        C, ldc,
+                                        num_moduli, fastmode, work_emu, false,
+                                        nullptr, nullptr, false, false, false, false, stream); },
+                            stream);
+    
+                        CHECK_CUDA(cudaStreamSynchronize(stream));
+                        free_async_if_needed_void(work_emu, stream);
+                    }
+                }
+    
+                //-------------------------------
+                // cuBLAS Ozaki-I
+                //-------------------------------
+    #if avail_Ozaki1
+                if (run_oz1_i8) {
+                    for (auto &num_slice : oz1_slice_list) {
+    
+                        int mantissaBitCount      = num_slice * 8 - 1;
+                        const size_t lwork_ozaki1 = ozaki1::workSize(m, n, k, 1, testTraits<T>::is_complex, mantissaBitCount);
+                        bool alloc_ok             = (lwork_total + lwork_ozaki1 <= free_bytes);
+                        if (alloc_ok) alloc_ok = alloc_ok && (cudaMallocAsync(&work_emu, lwork_ozaki1, stream) == cudaSuccess);
+                        CHECK_CUDA(cudaStreamSynchronize(stream));
+                        if (!alloc_ok) {
+                            free_async_if_needed_void(work_emu, stream);
+                            break;
+                        }
+    
+                        run_native = true;
+    
+                        CHECK_CUBLAS(cublasSetMathMode(handle_emu, CUBLAS_FP64_EMULATED_FIXEDPOINT_MATH));
+                        CHECK_CUBLAS(cublasSetEmulationStrategy(handle_emu, CUBLAS_EMULATION_STRATEGY_EAGER));
+                        CHECK_CUBLAS(cublasSetFixedPointEmulationMantissaControl(handle_emu, CUDA_EMULATION_MANTISSA_CONTROL_FIXED));
+                        CHECK_CUBLAS(cublasSetFixedPointEmulationMaxMantissaBitCount(handle_emu, mantissaBitCount));
+                        CHECK_CUBLAS(cublasSetWorkspace(handle_emu, work_emu, lwork_ozaki1));
+    
+                        const std::string funcname =
+                            std::to_string(phi) + "," +
+                            std::to_string(m) + "," +
+                            std::to_string(n) + "," +
+                            std::to_string(k) + "," +
+                            std::string("OS1-") + std::to_string(num_slice);
+    
+                        constexpr bool isOzaki2 = false;
+    
+                        evaluate_time<isOzaki2>(
+                            outFile,
+                            comp_cost,
+                            funcname,
+                            [&]() { CHECK_CUBLAS(testTraits<T>::gemm(
+                                        handle_emu, transa, transb, mi, ni, ki,
+                                        &alpha,
+                                        A, static_cast<int64_t>(lda),
+                                        B, static_cast<int64_t>(ldb),
+                                        &beta,
+                                        C, static_cast<int64_t>(ldc))); },
+                            stream);
+    
+                        CHECK_CUDA(cudaStreamSynchronize(stream));
+                        CHECK_CUBLAS(cublasSetWorkspace(handle_emu, nullptr, 0));
+                        CHECK_CUBLAS(cublasSetMathMode(handle_emu, CUBLAS_DEFAULT_MATH));
+                        free_async_if_needed_void(work_emu, stream);
+                    }
+                }
+    #endif
+    
+                //-------------------------------
+                // cuBLAS BF16x9
+                //-------------------------------
+    #if avail_BF16x9
+                if (use_bf16x9) {
+                    CHECK_CUBLAS(cublasSetMathMode(handle_emu, CUBLAS_FP32_EMULATED_BF16X9_MATH));
+                    CHECK_CUBLAS(cublasSetWorkspace(handle_emu, work_blas, lwork_blas));
+    
                     run_native = true;
-
-                    CHECK_CUBLAS(cublasSetMathMode(handle_emu, CUBLAS_FP64_EMULATED_FIXEDPOINT_MATH));
-                    CHECK_CUBLAS(cublasSetEmulationStrategy(handle_emu, CUBLAS_EMULATION_STRATEGY_EAGER));
-                    CHECK_CUBLAS(cublasSetFixedPointEmulationMantissaControl(handle_emu, CUDA_EMULATION_MANTISSA_CONTROL_FIXED));
-                    CHECK_CUBLAS(cublasSetFixedPointEmulationMaxMantissaBitCount(handle_emu, mantissaBitCount));
-                    CHECK_CUBLAS(cublasSetWorkspace(handle_emu, work_emu, lwork_ozaki1));
-
+    
                     const std::string funcname =
                         std::to_string(phi) + "," +
                         std::to_string(m) + "," +
                         std::to_string(n) + "," +
                         std::to_string(k) + "," +
-                        std::string("OS1-") + std::to_string(num_slice);
-
+                        std::string("BF16x9");
+    
                     constexpr bool isOzaki2 = false;
-
+    
                     evaluate_time<isOzaki2>(
                         outFile,
                         comp_cost,
@@ -484,129 +571,90 @@ void check_time(
                                     &beta,
                                     C, static_cast<int64_t>(ldc))); },
                         stream);
-
+    
                     CHECK_CUDA(cudaStreamSynchronize(stream));
                     CHECK_CUBLAS(cublasSetWorkspace(handle_emu, nullptr, 0));
                     CHECK_CUBLAS(cublasSetMathMode(handle_emu, CUBLAS_DEFAULT_MATH));
-                    free_async_if_needed_void(work_emu, stream);
                 }
-            }
-#endif
-
-            //-------------------------------
-            // cuBLAS BF16x9
-            //-------------------------------
-#if avail_BF16x9
-            if (use_bf16x9) {
-                CHECK_CUBLAS(cublasSetMathMode(handle_emu, CUBLAS_FP32_EMULATED_BF16X9_MATH));
-                CHECK_CUBLAS(cublasSetWorkspace(handle_emu, work_blas, lwork_blas));
-
-                run_native = true;
-
-                const std::string funcname =
-                    std::to_string(phi) + "," +
-                    std::to_string(m) + "," +
-                    std::to_string(n) + "," +
-                    std::to_string(k) + "," +
-                    std::string("BF16x9");
-
-                constexpr bool isOzaki2 = false;
-
-                evaluate_time<isOzaki2>(
-                    outFile,
-                    comp_cost,
-                    funcname,
-                    [&]() { CHECK_CUBLAS(testTraits<T>::gemm(
-                                handle_emu, transa, transb, mi, ni, ki,
-                                &alpha,
-                                A, static_cast<int64_t>(lda),
-                                B, static_cast<int64_t>(ldb),
-                                &beta,
-                                C, static_cast<int64_t>(ldc))); },
-                    stream);
-
-                CHECK_CUDA(cudaStreamSynchronize(stream));
-                CHECK_CUBLAS(cublasSetWorkspace(handle_emu, nullptr, 0));
-                CHECK_CUBLAS(cublasSetMathMode(handle_emu, CUBLAS_DEFAULT_MATH));
-            }
-#endif
-
-            if (!run_native) {
+    #endif
+    
+                if (!run_native) {
+                    CHECK_CUDA(cudaStreamSynchronize(stream));
+                    free_async_if_needed(A, stream);
+                    free_async_if_needed(B, stream);
+                    free_async_if_needed(C, stream);
+                    free_async_if_needed_void(work_blas, stream);
+                    CHECK_CUDA(cudaStreamSynchronize(stream));
+                    continue;
+                }
+    
+                //-------------------------------
+                // native routine
+                //-------------------------------
+                if constexpr (isDouble || isSingle) {
+    
+                    const std::string funcname =
+                        std::to_string(phi) + "," +
+                        std::to_string(m) + "," +
+                        std::to_string(n) + "," +
+                        std::to_string(k) + "," +
+                        std::string(1, testTraits<T>::prefix_upper) + std::string(getFuncName_upper<func>());
+    
+                    constexpr bool isOzaki2 = false;
+    
+                    evaluate_time<isOzaki2>(
+                        outFile,
+                        comp_cost,
+                        funcname,
+                        [&]() { CHECK_CUBLAS(testTraits<T>::gemm(
+                                    handle, transa, transb, mi, ni, ki,
+                                    &alpha,
+                                    A, static_cast<int64_t>(lda),
+                                    B, static_cast<int64_t>(ldb),
+                                    &beta,
+                                    C, static_cast<int64_t>(ldc))); },
+                        stream);
+                    CHECK_CUDA(cudaStreamSynchronize(stream));
+                }
+    
+                //-------------------------------
+                // native gemm3m
+                //-------------------------------
+    #if defined(__CUDACC__)
+                if constexpr (isDouble && testTraits<T>::is_complex && func == gemmul8::Func::gemm) {
+    
+                    const std::string funcname =
+                        std::to_string(phi) + "," +
+                        std::to_string(m) + "," +
+                        std::to_string(n) + "," +
+                        std::to_string(k) + "," +
+                        std::string(1, testTraits<T>::prefix_upper) + std::string("GEMM3m");
+    
+                    constexpr bool isOzaki2 = false;
+    
+                    evaluate_time<isOzaki2>(
+                        outFile,
+                        comp_cost,
+                        funcname,
+                        [&]() { CHECK_CUBLAS(testTraits<T>::gemm3m(
+                                    handle, transa, transb, mi, ni, ki,
+                                    &alpha,
+                                    A, static_cast<int64_t>(lda),
+                                    B, static_cast<int64_t>(ldb),
+                                    &beta,
+                                    C, static_cast<int64_t>(ldc))); },
+                        stream);
+                    CHECK_CUDA(cudaStreamSynchronize(stream));
+                }
+    #endif
+    
                 CHECK_CUDA(cudaStreamSynchronize(stream));
                 free_async_if_needed(A, stream);
                 free_async_if_needed(B, stream);
                 free_async_if_needed(C, stream);
                 free_async_if_needed_void(work_blas, stream);
                 CHECK_CUDA(cudaStreamSynchronize(stream));
-                continue;
             }
-
-            //-------------------------------
-            // native routine
-            //-------------------------------
-            if constexpr (isDouble || isSingle) {
-
-                const std::string funcname =
-                    std::to_string(phi) + "," +
-                    std::to_string(m) + "," +
-                    std::to_string(n) + "," +
-                    std::to_string(k) + "," +
-                    std::string(1, testTraits<T>::prefix_upper) + std::string(getFuncName_upper<func>());
-
-                constexpr bool isOzaki2 = false;
-
-                evaluate_time<isOzaki2>(
-                    outFile,
-                    comp_cost,
-                    funcname,
-                    [&]() { CHECK_CUBLAS(testTraits<T>::gemm(
-                                handle, transa, transb, mi, ni, ki,
-                                &alpha,
-                                A, static_cast<int64_t>(lda),
-                                B, static_cast<int64_t>(ldb),
-                                &beta,
-                                C, static_cast<int64_t>(ldc))); },
-                    stream);
-                CHECK_CUDA(cudaStreamSynchronize(stream));
-            }
-
-            //-------------------------------
-            // native gemm3m
-            //-------------------------------
-#if defined(__CUDACC__)
-            if constexpr (isDouble && testTraits<T>::is_complex && func == gemmul8::Func::gemm) {
-
-                const std::string funcname =
-                    std::to_string(phi) + "," +
-                    std::to_string(m) + "," +
-                    std::to_string(n) + "," +
-                    std::to_string(k) + "," +
-                    std::string(1, testTraits<T>::prefix_upper) + std::string("GEMM3m");
-
-                constexpr bool isOzaki2 = false;
-
-                evaluate_time<isOzaki2>(
-                    outFile,
-                    comp_cost,
-                    funcname,
-                    [&]() { CHECK_CUBLAS(testTraits<T>::gemm3m(
-                                handle, transa, transb, mi, ni, ki,
-                                &alpha,
-                                A, static_cast<int64_t>(lda),
-                                B, static_cast<int64_t>(ldb),
-                                &beta,
-                                C, static_cast<int64_t>(ldc))); },
-                    stream);
-                CHECK_CUDA(cudaStreamSynchronize(stream));
-            }
-#endif
-
-            CHECK_CUDA(cudaStreamSynchronize(stream));
-            free_async_if_needed(A, stream);
-            free_async_if_needed(B, stream);
-            free_async_if_needed(C, stream);
-            free_async_if_needed_void(work_blas, stream);
-            CHECK_CUDA(cudaStreamSynchronize(stream));
         }
     }
 

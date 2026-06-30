@@ -15,7 +15,7 @@ inline std::vector<double> trsm_core(
     const TB *alpha,
     const TA *const A, size_t lda,
     TB *const B, size_t ldb,
-    bool fastmode,
+    bool fastmode, bool use_prop,
     void *const work,
     cudaStream_t stream //
 ) {
@@ -28,12 +28,12 @@ inline std::vector<double> trsm_core(
 
     if (side == CUBLAS_SIDE_LEFT) {
         return trsm_left<TA, TB, BACKEND, NUM_MODULI>(
-            handle, uplo, trans, diag, m, n, alpha, A, lda, B, ldb, fastmode, work, stream);
+            handle, uplo, trans, diag, m, n, alpha, A, lda, B, ldb, fastmode, use_prop, work, stream);
     }
 
     if (side == CUBLAS_SIDE_RIGHT) {
         return trsm_right<TA, TB, BACKEND, NUM_MODULI>(
-            handle, uplo, trans, diag, m, n, alpha, A, lda, B, ldb, fastmode, work, stream);
+            handle, uplo, trans, diag, m, n, alpha, A, lda, B, ldb, fastmode, use_prop, work, stream);
     }
 
     assert(false && "TRSM requires side = LEFT or RIGHT.");

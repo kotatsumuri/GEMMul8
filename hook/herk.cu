@@ -175,7 +175,7 @@ static inline cublasStatus_t call_gemmul8_herk(
             beta,
             C, static_cast<size_t>(ldc),
             num_moduli, fastmode,
-            workC, workA,
+            workC, false, workA,
             enable_skip_A, skip_A);
 
         return CUBLAS_STATUS_SUCCESS;
@@ -194,7 +194,7 @@ static inline cublasStatus_t call_gemmul8_herk(
         beta,
         C, static_cast<size_t>(ldc),
         num_moduli, fastmode,
-        workC, workA,
+        workC, false, workA,
         enable_skip_A, skip_A,
         stream);
 

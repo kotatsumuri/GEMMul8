@@ -15,7 +15,7 @@ std::vector<double> trmm_core(
     const TTri *const Tri, size_t ldTri,
     const TFull *const Full, size_t ldFull,
     TC *const C, size_t ldc,
-    bool fastmode,
+    bool fastmode, bool use_prop,
     void *const work, void *const workTri, void *const workFull,
     bool enable_skip_scalTri, bool enable_skip_scalFull,
     bool skip_scalTri, bool skip_scalFull,
@@ -80,7 +80,7 @@ std::vector<double> trmm_core(
                                       STRUCT_A, STRUCT_B, UPLO_A, UPLO_B, DIAG_A, DIAG_B>(
                     handle, op_A, op_B, m, n, k,
                     alpha, A, lda, B, ldb, beta, C, ldc,
-                    fastmode, work, workA, workB,
+                    fastmode, use_prop, work, workA, workB,
                     enable_skip_scalA, enable_skip_scalB,
                     skip_scalA, skip_scalB, stream);
             } else {
@@ -89,7 +89,7 @@ std::vector<double> trmm_core(
                                       STRUCT_A, STRUCT_B, UPLO_A, UPLO_B, DIAG_A, DIAG_B>(
                     handle, op_A, op_B, m, n, k,
                     alpha, A, lda, B, ldb, beta, C, ldc,
-                    fastmode, work, workA, workB,
+                    fastmode, use_prop, work, workA, workB,
                     enable_skip_scalA, enable_skip_scalB,
                     skip_scalA, skip_scalB, stream);
             }
@@ -101,7 +101,7 @@ std::vector<double> trmm_core(
                                       STRUCT_A, STRUCT_B, UPLO_A, UPLO_B, DIAG_A, DIAG_B>(
                     handle, op_A, op_B, m, n, k,
                     alpha, A, lda, B, ldb, beta, C, ldc,
-                    fastmode, work, workA, workB,
+                    fastmode, use_prop, work, workA, workB,
                     enable_skip_scalA, enable_skip_scalB,
                     skip_scalA, skip_scalB, stream);
             } else {
@@ -110,7 +110,7 @@ std::vector<double> trmm_core(
                                       STRUCT_A, STRUCT_B, UPLO_A, UPLO_B, DIAG_A, DIAG_B>(
                     handle, op_A, op_B, m, n, k,
                     alpha, A, lda, B, ldb, beta, C, ldc,
-                    fastmode, work, workA, workB,
+                    fastmode, use_prop, work, workA, workB,
                     enable_skip_scalA, enable_skip_scalB,
                     skip_scalA, skip_scalB, stream);
             }
@@ -163,7 +163,7 @@ std::vector<double> trmm_core(
                                       STRUCT_A, STRUCT_B, UPLO_A, UPLO_B, DIAG_A, DIAG_B>(
                     handle, op_A, op_B, m, n, k,
                     alpha, A, lda, B, ldb, beta, C, ldc,
-                    fastmode, work, workA, workB,
+                    fastmode, use_prop, work, workA, workB,
                     enable_skip_scalA, enable_skip_scalB,
                     skip_scalA, skip_scalB, stream);
             } else {
@@ -172,7 +172,7 @@ std::vector<double> trmm_core(
                                       STRUCT_A, STRUCT_B, UPLO_A, UPLO_B, DIAG_A, DIAG_B>(
                     handle, op_A, op_B, m, n, k,
                     alpha, A, lda, B, ldb, beta, C, ldc,
-                    fastmode, work, workA, workB,
+                    fastmode, use_prop, work, workA, workB,
                     enable_skip_scalA, enable_skip_scalB,
                     skip_scalA, skip_scalB, stream);
             }
@@ -184,7 +184,7 @@ std::vector<double> trmm_core(
                                       STRUCT_A, STRUCT_B, UPLO_A, UPLO_B, DIAG_A, DIAG_B>(
                     handle, op_A, op_B, m, n, k,
                     alpha, A, lda, B, ldb, beta, C, ldc,
-                    fastmode, work, workA, workB,
+                    fastmode, use_prop, work, workA, workB,
                     enable_skip_scalA, enable_skip_scalB,
                     skip_scalA, skip_scalB, stream);
             } else {
@@ -193,7 +193,7 @@ std::vector<double> trmm_core(
                                       STRUCT_A, STRUCT_B, UPLO_A, UPLO_B, DIAG_A, DIAG_B>(
                     handle, op_A, op_B, m, n, k,
                     alpha, A, lda, B, ldb, beta, C, ldc,
-                    fastmode, work, workA, workB,
+                    fastmode, use_prop, work, workA, workB,
                     enable_skip_scalA, enable_skip_scalB,
                     skip_scalA, skip_scalB, stream);
             }

@@ -17,6 +17,7 @@ std::vector<double> her2k(
     TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop,
     void *const workA,
     void *const workB,
     bool enable_skip_scalA,
@@ -37,7 +38,7 @@ std::vector<double> her2k(
             common::Handle_t(common::CublasTag{}, handle),
             uplo, trans, n, k,
             alpha, A, lda, B, ldb, beta, C, ldc,
-            num_moduli, fastmode, work, workA, workB,
+            num_moduli, fastmode, use_prop, work, workA, workB,
             enable_skip_scalA, enable_skip_scalB,
             skip_scalA, skip_scalB,
             stream);
@@ -62,6 +63,7 @@ std::vector<double> her2kLt(
     TC *const C, size_t ldc,
     int num_moduli, bool fastmode,
     void *const work,
+    bool use_prop,
     void *const workA,
     void *const workB,
     bool enable_skip_scalA,
@@ -80,7 +82,7 @@ std::vector<double> her2kLt(
             common::Handle_t(common::CublasLtTag{}, handle),
             uplo, trans, n, k,
             alpha, A, lda, B, ldb, beta, C, ldc,
-            num_moduli, fastmode, work, workA, workB,
+            num_moduli, fastmode, use_prop, work, workA, workB,
             enable_skip_scalA, enable_skip_scalB,
             skip_scalA, skip_scalB,
             stream);

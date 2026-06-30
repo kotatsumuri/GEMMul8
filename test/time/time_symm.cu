@@ -276,7 +276,7 @@ void check_time(
                         [&]() { return gemmul8::symm<T, backend, T, T>(
                                     handle, side, uplo, m, n,
                                     &alpha, A, lda, B, ldb, &beta, C, ldc,
-                                    num_moduli, fastmode, work_emu,
+                                    num_moduli, fastmode, work_emu, false,
                                     nullptr, nullptr, false, false, false, false); },
                         stream);
 
@@ -319,7 +319,7 @@ void check_time(
                         [&]() { return gemmul8::symm<T, backend, T, T>(
                                     handle, side, uplo, m, n,
                                     &alpha, A, lda, B, ldb, &beta, C, ldc,
-                                    num_moduli, fastmode, work_emu,
+                                    num_moduli, fastmode, work_emu, false,
                                     nullptr, nullptr, false, false, false, false); },
                         stream);
 
@@ -362,7 +362,7 @@ void check_time(
                         [&]() { return gemmul8::symmLt<T, backend, T, T>(
                                     handleLt, side, uplo, m, n,
                                     &alpha, A, lda, B, ldb, &beta, C, ldc,
-                                    num_moduli, fastmode, work_emu,
+                                    num_moduli, fastmode, work_emu, false,
                                     nullptr, nullptr, false, false, false, false, stream); },
                         stream);
 
@@ -405,7 +405,7 @@ void check_time(
                         [&]() { return gemmul8::symmLt<T, backend, T, T>(
                                     handleLt, side, uplo, m, n,
                                     &alpha, A, lda, B, ldb, &beta, C, ldc,
-                                    num_moduli, fastmode, work_emu,
+                                    num_moduli, fastmode, work_emu, false,
                                     nullptr, nullptr, false, false, false, false, stream); },
                         stream);
 

@@ -148,7 +148,8 @@ template <typename TA, typename TB,
           cublasFillMode_t UPLO_A    = CUBLAS_FILL_MODE_FULL,
           cublasFillMode_t UPLO_B    = CUBLAS_FILL_MODE_FULL,
           cublasDiagType_t DIAG_A    = CUBLAS_DIAG_NON_UNIT,
-          cublasDiagType_t DIAG_B    = CUBLAS_DIAG_NON_UNIT>
+          cublasDiagType_t DIAG_B    = CUBLAS_DIAG_NON_UNIT,
+          bool USE_PROP              = false>
 inline void scaling_fast(
     const cudaStream_t stream,
     const cublasOperation_t op_A, const cublasOperation_t op_B,
@@ -169,7 +170,7 @@ inline void scaling_fast(
     if (!skip_scalA) {
         if constexpr (common::is_symmetric<STRUCT_A>) {
 
-            scaling::fast::scaling_symm<TA, BACKEND, NUM_MODULI, UPLO_A>(
+            scaling::fast::scaling_symm<TA, BACKEND, NUM_MODULI, UPLO_A, USE_PROP>(
                 stream, m, A, lda, A_lo, lda_lo, incA_lo, sftA);
 
         } else if constexpr (common::is_hermitian<STRUCT_A>) {
@@ -177,12 +178,12 @@ inline void scaling_fast(
             static_assert(common::isComplex<TA>,
                           "Hermitian scaling requires complex input type.");
 
-            scaling::fast::scaling_hemm<TA, BACKEND, NUM_MODULI, UPLO_A, true>(
+            scaling::fast::scaling_hemm<TA, BACKEND, NUM_MODULI, UPLO_A, true, USE_PROP>(
                 stream, m, A, lda, A_lo, lda_lo, incA_lo, sftA);
 
         } else {
 
-            scaling::fast::scaling<TA, BACKEND, NUM_MODULI, UPLO_A, DIAG_A>(
+            scaling::fast::scaling<TA, BACKEND, NUM_MODULI, UPLO_A, DIAG_A, USE_PROP>(
                 stream, op_A, CUBLAS_SIDE_LEFT, m, k, A, lda, A_lo, lda_lo, incA_lo, sftA);
         }
     }
@@ -191,7 +192,7 @@ inline void scaling_fast(
     if (!skip_scalB) {
         if constexpr (common::is_symmetric<STRUCT_B>) {
 
-            scaling::fast::scaling_symm<TB, BACKEND, NUM_MODULI, UPLO_B>(
+            scaling::fast::scaling_symm<TB, BACKEND, NUM_MODULI, UPLO_B, USE_PROP>(
                 stream, n, B, ldb, B_lo, ldb_lo, incB_lo, sftB);
 
         } else if constexpr (common::is_hermitian<STRUCT_B>) {
@@ -199,12 +200,12 @@ inline void scaling_fast(
             static_assert(common::isComplex<TB>,
                           "Hermitian scaling requires complex input type.");
 
-            scaling::fast::scaling_hemm<TB, BACKEND, NUM_MODULI, UPLO_B, false>(
+            scaling::fast::scaling_hemm<TB, BACKEND, NUM_MODULI, UPLO_B, false, USE_PROP>(
                 stream, n, B, ldb, B_lo, ldb_lo, incB_lo, sftB);
 
         } else {
 
-            scaling::fast::scaling<TB, BACKEND, NUM_MODULI, UPLO_B, DIAG_B>(
+            scaling::fast::scaling<TB, BACKEND, NUM_MODULI, UPLO_B, DIAG_B, USE_PROP>(
                 stream, op_B, CUBLAS_SIDE_RIGHT, k, n, B, ldb, B_lo, ldb_lo, incB_lo, sftB);
         }
     }
@@ -414,7 +415,8 @@ inline void scaling_accu(
 // syrk, herk
 template <Func FUNC,
           typename TA,
-          Backend BACKEND, unsigned NUM_MODULI>
+          Backend BACKEND, unsigned NUM_MODULI,
+          bool USE_PROP = false>
 inline void scaling_fast_rk(
     const cudaStream_t stream,
     const cublasOperation_t op_A,
@@ -436,7 +438,7 @@ inline void scaling_fast_rk(
     const cublasOperation_t op_scale =
         (FUNC == Func::herk && op_A != CUBLAS_OP_N) ? CUBLAS_OP_T : op_A;
 
-    scaling::fast::scaling<TA, BACKEND, NUM_MODULI, CUBLAS_FILL_MODE_FULL, CUBLAS_DIAG_NON_UNIT>(
+    scaling::fast::scaling<TA, BACKEND, NUM_MODULI, CUBLAS_FILL_MODE_FULL, CUBLAS_DIAG_NON_UNIT, USE_PROP>(
         stream, op_scale, CUBLAS_SIDE_LEFT, n, k, A, lda, A_lo, lda_lo, incA_lo, sftA);
 }
 

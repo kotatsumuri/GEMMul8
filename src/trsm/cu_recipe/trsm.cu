@@ -32,6 +32,7 @@ template std::vector<double> trsm<TA, BE, TB>(
     const TA *const, size_t,
     TB *const, size_t,
     int, bool,
-    void *const);
+    void *const,
+    bool);
 
 } // namespace gemmul8

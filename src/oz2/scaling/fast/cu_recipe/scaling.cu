@@ -29,14 +29,22 @@ inline constexpr cublasDiagType_t DIAG = GEMMUL8_INST_DIAG;
 static_assert(UPLO != CUBLAS_FILL_MODE_FULL || DIAG == CUBLAS_DIAG_NON_UNIT,
               "When UPLO is CUBLAS_FILL_MODE_FULL, DIAG must be CUBLAS_DIAG_NON_UNIT.");
 
-#define INSTANTIATE_THIS(NM)                                         \
-    template void scaling<T, BE, NM, UPLO, DIAG>(                    \
-        const cudaStream_t,                                          \
-        const cublasOperation_t, const cublasSideMode_t,             \
-        const unsigned, const unsigned,                              \
-        const T *const, const size_t,                                \
-        common::matptr_t<common::low_t<BE>, common::isComplex<T>> &, \
-        const size_t, const size_t,                                  \
+#define INSTANTIATE_THIS(NM)                                              \
+    template void scaling<T, BE, NM, UPLO, DIAG, true>(                  \
+        const cudaStream_t,                                               \
+        const cublasOperation_t, const cublasSideMode_t,                  \
+        const unsigned, const unsigned,                                   \
+        const T *const, const size_t,                                     \
+        common::matptr_t<common::low_t<BE>, common::isComplex<T>> &,      \
+        const size_t, const size_t,                                       \
+        int16_t *const);                                                  \
+    template void scaling<T, BE, NM, UPLO, DIAG, false>(                 \
+        const cudaStream_t,                                               \
+        const cublasOperation_t, const cublasSideMode_t,                  \
+        const unsigned, const unsigned,                                   \
+        const T *const, const size_t,                                     \
+        common::matptr_t<common::low_t<BE>, common::isComplex<T>> &,      \
+        const size_t, const size_t,                                       \
         int16_t *const);
 
 INSTANTIATE_THIS(2U)
