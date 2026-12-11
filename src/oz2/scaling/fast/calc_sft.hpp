@@ -33,7 +33,7 @@ template <Backend BACKEND, unsigned NUM_MODULI>
 __device__ __forceinline__ int32_t calc_sft(float amax, float vecnrm) {
     if (amax == 0.0f) return 0;
     const int32_t exponent = common::Tilogb<float>(vecnrm);
-    const float vecnrmf    = scalbn(vecnrm, -exponent);;
+    const float vecnrmf    = scalbn(vecnrm, -exponent);
     const float log2vnrm  = __fmul_ru(h4u_ru, __fadd_ru(__log2f(vecnrmf), exponent));
     constexpr float log2P = common::table::log2P<BACKEND, NUM_MODULI>;
     const float exp1      = __fsub_rd(__fsub_rd(log2P, 1.0f), fmaxf(1.0f, log2vnrm));
@@ -73,7 +73,7 @@ __global__ void calc_sft_rowwise(
     if (row_idx < rows_A && threadIdx.x == 0) {
         int32_t sft;
         if constexpr (USE_PROP) sft = calc_sft_prop<BACKEND, NUM_MODULI>(sum);
-        else                    sft = calc_sft<BACKEND, NUM_MODULI>(sum, amax);
+        else                    sft = calc_sft<BACKEND, NUM_MODULI>(amax, sum);
         sftA[row_idx] = int16_t(-sft);
     }
 }
@@ -99,7 +99,7 @@ __device__ __forceinline__ int32_t calc_sft_colwise(
 
     int32_t sft;
     if constexpr (USE_PROP) sft = calc_sft_prop<BACKEND, NUM_MODULI>(sum);
-    else                    sft = calc_sft<BACKEND, NUM_MODULI>(sum, amax);
+    else                    sft = calc_sft<BACKEND, NUM_MODULI>(amax, sum);
     if (threadIdx.x == 0) {
         const unsigned col_idx = blockIdx.x;
         sftA[col_idx]          = int16_t(-sft);
@@ -162,7 +162,7 @@ __global__ void calc_sft_sym_colwise(
             sft = calc_sft_prop<BACKEND, NUM_MODULI>(sum_all);
         } else {
             const U amax_all = common::Tmax<U>(amaxA[col_idx], amax_col);
-            sft = calc_sft<BACKEND, NUM_MODULI>(sum_all, amax_all);
+            sft = calc_sft<BACKEND, NUM_MODULI>(amax_all, sum_all);
         }
         sftA[col_idx] = int16_t(-sft);
     }
@@ -337,7 +337,7 @@ __global__ void calc_sft_rowwise_reduce(
         if (threadIdx.x == 0) {
             int32_t sft;
             if constexpr (USE_PROP) sft = calc_sft_prop<BACKEND, NUM_MODULI>(sum);
-            else                    sft = calc_sft<BACKEND, NUM_MODULI>(sum, amax);
+            else                    sft = calc_sft<BACKEND, NUM_MODULI>(amax, sum);
             sftA[row_idx] = int16_t(-sft);
         }
     }
